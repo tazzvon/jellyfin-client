@@ -46,6 +46,8 @@ APPRES="$APP/resources/app"
 mkdir -p "$APPRES"
 install -m 644 "$REPO/linux/main.js" "$REPO/linux/preload.js" "$REPO/linux/host.js" "$REPO/linux/package.json" "$APPRES/"
 python3 "$REPO/packaging/prepare_web.py" "$REPO/web" "$APPRES/web"
+printf 'deb' > "$APPRES/flavor"
+chmod 644 "$APPRES/flavor"
 find "$APPRES/web" -type d -exec chmod 755 {} +
 find "$APPRES/web" -type f -exec chmod 644 {} +
 

@@ -108,6 +108,13 @@ packaging/debian/build-deb.sh [output_dir]
 
 Builds `frogfin_<version>_amd64.deb` with `/opt/frogfin` (Electron runtime + `linux/` host + prepared `web/` bundle), `/usr/bin/frogfin`, the desktop entry and the icon.
 
+### In-app updates (Linux)
+
+The Linux host checks the same GitHub repository as the Windows build (`REPO` in `linux/main.js`). Release assets are chosen by install flavor (written to `/opt/frogfin/flavor` or `/usr/lib/frogfin/flavor` by the packagers):
+
+- `deb` builds download `frogfin_<version>_amd64.deb`, verify the GitHub SHA-256 digest, and install it with `pkexec apt-get install -y <file>` (or `dpkg -i`).
+- `arch` builds download `frogfin-<version>-source.tar.gz`, verify it, build the package with `makepkg -s --noconfirm --needed` and install it with `pkexec pacman -U --noconfirm <pkg>`.
+
 ### Arch Linux
 
 From a checkout:

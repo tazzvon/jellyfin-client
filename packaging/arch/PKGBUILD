@@ -28,4 +28,6 @@ package() {
   install -Dm644 "$startdir/frogfin.desktop" "$pkgdir/usr/share/applications/frogfin.desktop"
   install -Dm644 "$_repo/web/www/icon-512.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/frogfin.png"
   install -Dm644 "$_repo/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  printf 'arch' > "$app/flavor"
+  chmod 644 "$app/flavor"
 }

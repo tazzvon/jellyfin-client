@@ -1,5 +1,6 @@
 // Linux host for the FrogFin web UI. Replaces the Windows WinForms + WebView2 shell.
 const { app, BrowserWindow, ipcMain, protocol, safeStorage, shell, dialog, net, session } = require('electron');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -8,6 +9,12 @@ const { pathToFileURL } = require('url');
 const ORIGIN = 'app://frogfin';
 const WEB = path.join(__dirname, 'web');
 const VERSION = require('./package.json').version;
+// GitHub release repo for in-app updates (same as the Windows build).
+const REPO = 'tazzvon/jellyfin-client';
+// Written by the packagers: "deb" or "arch". Absent in a source checkout.
+const FLAVOR = (() => {
+  try { return fs.readFileSync(path.join(__dirname, 'flavor'), 'utf8').trim(); } catch { return ''; }
+})();
 
 app.setName('FrogFin');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -39,6 +46,128 @@ function hostConfig() {
   return { auth, deviceId: store.deviceId, server: auth.server || store.server || '', version: VERSION };
 }
 
+// ---------------------------------------------------------------- in-app updates (GitHub Releases)
+const sendMsg = (data) => { if (win && !win.isDestroyed()) win.webContents.send('host-message', data); };
+let updateInfo = null;
+
+function verCmp(a, b) {
+  const pa = String(a).split(/[.+-]/).map((x) => parseInt(x, 10) || 0);
+  const pb = String(b).split(/[.+-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+async function ghLatest() {
+  const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'FrogFin/' + VERSION },
+  });
+  if (!res.ok) throw new Error('GitHub HTTP ' + res.status);
+  return res.json();
+}
+
+function pickAsset(rel) {
+  const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const re = FLAVOR === 'arch' ? /^frogfin-.+-source\.tar\.gz$/i : /^frogfin_.+_amd64\.deb$/i;
+  return assets.find((a) => re.test(String(a.name || ''))) || null;
+}
+
+async function doUpdateCheck() {
+  try {
+    const rel = await ghLatest();
+    const latest = String(rel.tag_name || '').replace(/^v/, '');
+    const available = !!latest && verCmp(latest, VERSION) > 0;
+    const asset = available ? pickAsset(rel) : null;
+    if (available && !asset) {
+      updateInfo = null;
+      sendMsg({ type: 'updateInfo', ok: false, configured: true, current: VERSION, latest, error: 'No Linux download for this build on the latest release.' });
+      return;
+    }
+    updateInfo = available ? { latest, notes: rel.body || '', asset } : null;
+    sendMsg({ type: 'updateInfo', ok: true, configured: true, current: VERSION, latest, available, notes: rel.body || '' });
+  } catch (e) {
+    sendMsg({ type: 'updateInfo', ok: false, configured: true, current: VERSION, error: e.message || String(e) });
+  }
+}
+
+function runCmd(cmd, args, opts) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, opts);
+    let err = '';
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('error', (e) => reject(new Error(cmd + ': ' + e.message)));
+    p.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error((err || '').trim().split('\n').filter(Boolean).slice(-2).join(' ') || `${cmd} exited ${code}`));
+    });
+  });
+}
+
+async function downloadAsset(asset, dest) {
+  const res = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'FrogFin/' + VERSION } });
+  if (!res.ok || !res.body) throw new Error('Download HTTP ' + res.status);
+  const total = Number(res.headers.get('content-length')) || Number(asset.size) || 0;
+  const out = fs.createWriteStream(dest);
+  const hash = crypto.createHash('sha256');
+  let got = 0, lastPct = -1;
+  for await (const chunk of res.body) {
+    out.write(chunk);
+    hash.update(chunk);
+    got += chunk.length;
+    const pct = total ? Math.min(100, Math.round((got * 100) / total)) : 0;
+    if (pct >= lastPct + 2 || pct === 100) {
+      lastPct = pct;
+      sendMsg({ type: 'updateProgress', phase: 'download', pct });
+    }
+  }
+  await new Promise((resolve, reject) => { out.end(resolve); out.on('error', reject); });
+  return hash.digest('hex');
+}
+
+async function doUpdateInstall() {
+  try {
+    if (!updateInfo || !updateInfo.asset) throw new Error('Check for updates first.');
+    if (FLAVOR !== 'deb' && FLAVOR !== 'arch') throw new Error('In-app install is only available in the packaged Linux builds.');
+    const asset = updateInfo.asset;
+    const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'frogfin-update-'));
+    const file = path.join(tmp, path.basename(asset.name));
+    const sha = await downloadAsset(asset, file);
+
+    sendMsg({ type: 'updateProgress', phase: 'verify' });
+    const digest = String(asset.digest || '');
+    if (!digest.toLowerCase().startsWith('sha256:')) throw new Error('Release asset has no SHA-256 digest.');
+    if (digest.slice(7).toLowerCase() !== sha.toLowerCase()) throw new Error('SHA-256 check failed.');
+
+    sendMsg({ type: 'updateProgress', phase: 'stage' });
+    if (FLAVOR === 'deb') {
+      const hasApt = fs.existsSync('/usr/bin/apt-get');
+      sendMsg({ type: 'updateProgress', phase: 'install' });
+      const args = hasApt ? ['install', '-y', file] : ['-i', file];
+      await runCmd('pkexec', [hasApt ? 'apt-get' : 'dpkg', ...args]);
+    } else {
+      const dir = path.join(tmp, 'src');
+      fs.mkdirSync(dir, { recursive: true });
+      await runCmd('tar', ['-xzf', file, '-C', dir]);
+      const top = fs.readdirSync(dir).map((n) => path.join(dir, n)).find((d) => fs.statSync(d).isDirectory());
+      if (!top) throw new Error('Source archive was empty.');
+      const archDir = path.join(top, 'packaging', 'arch');
+      await runCmd('makepkg', ['-s', '--noconfirm', '--needed'], { cwd: archDir });
+      const pkg = fs.readdirSync(archDir).find((n) => n.endsWith('.pkg.tar.zst'));
+      if (!pkg) throw new Error('makepkg did not produce a package.');
+      sendMsg({ type: 'updateProgress', phase: 'install' });
+      await runCmd('pkexec', ['pacman', '-U', '--noconfirm', path.join(archDir, pkg)]);
+    }
+    sendMsg({ type: 'updateRestart' });
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 1200);
+  } catch (e) {
+    let msg = e.message || String(e);
+    if (/pkexec|No such file|not found/i.test(msg) && FLAVOR === 'deb') msg += ' (pkexec is required to install the package)';
+    sendMsg({ type: 'updateError', error: msg });
+  }
+}
+
 let warned = false;
 function onMessage(event, msg) {
   if (!msg || !event.senderFrame || !event.senderFrame.url.startsWith(ORIGIN + '/')) return;
@@ -65,12 +194,11 @@ function onMessage(event, msg) {
       store.server = String(msg.server);
       save();
       break;
-    // Updates belong to pacman, so the in-app updater stays off.
     case 'updateCheck':
-      reply({ type: 'updateInfo', ok: true, configured: false, current: VERSION });
+      doUpdateCheck();
       break;
     case 'updateInstall':
-      reply({ type: 'updateError', error: 'Update FrogFin by rebuilding the Arch package.' });
+      doUpdateInstall();
       break;
   }
 }
