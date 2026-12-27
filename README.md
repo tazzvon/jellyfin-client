@@ -82,7 +82,7 @@ This copies `web/` into `assets/` (rewriting `/TazzfinWeb/` paths to `/`), zips 
 ## Release notes for maintainers
 
 - The version lives in `src/Tazzfin.csproj` (`Version`, `AssemblyVersion`, `FileVersion`), `tools/publish_pc.py` (`VERSION`), and the header line of `release/README-PC.txt`.
-- In-app updates read `UpdateService.Repo` (`owner/repo` on GitHub). Until a real slug is set the Updates page reports that the update source is not configured. Each release is expected to be tagged `v<version>` with a `FrogFin-PC-<version>.zip` asset and a `sha256.txt` asset (GitHub's asset digest is also accepted).
+- In-app updates read `UpdateService.Repo` (set to `tazzvon/jellyfin-client`). Each release is tagged `v<version>` with a `FrogFin-PC-<version>.zip` asset and a `sha256.txt` asset; GitHub's asset digest is also accepted.
 - The Windows shell is still named `Tazzfin` internally (namespace, `/TazzfinWeb/` URL prefix and `Tazzfin.local` local origin) for compatibility with existing installs and the server-side plugins.
 
 ## License
