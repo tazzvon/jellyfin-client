@@ -9,17 +9,26 @@ Free software under the **GNU General Public License v2.0** — see [LICENSE](LI
 ![Home](docs/screenshots/home.jpg)
 ![Live TV guide](docs/screenshots/guide.jpg)
 
+## Why FrogFin is different
+
+The parts FrogFin was built around — the stock Jellyfin apps and most third-party clients don't do these:
+
+- **Full DVR editing in the client.** Jellyfin's server API can edit timers and series rules, but the stock apps only create and cancel them. FrogFin edits both: single recordings (start/stop padding, keep-until, priority, cancel) and series rules (new episodes only / all episodes, this channel / any channel, every day / weekdays / weekends, keep up to N, skip episodes already in your library, priority, cancel).
+- **One Schedule for everything.** Your Jellyfin DVR timers and series rules are merged with Sonarr's upcoming episodes and Radarr's upcoming movies in one Day / Week / Series calendar with month view, Series/Movies/channel filters, live-recording markers and multi-select delete — no hopping between the DVR page and a Sonarr/Radarr calendar.
+- **A guide built for big lineups.** Built for 1,000+ channel playlists: sort channels by number, name or Favorites first; filter the whole guide to Favorites, Movies, Kids, Sports, News, Music or **Schedule** (only channels you have recordings on); jump to a channel or program from search; FrogFin remembers your last sort and filter. The current program carries a live progress bar.
+- **Pre-Recorded without opening a browser.** Browse Seerr's trending/popular movies and series and request them from inside the client, then follow Request Status with live download progress and cancel. (Optional *Sonarr Subscriptions* server plugin.)
+- **Extensions in the client.** With the optional *Tazzfin Hub* server plugin, your Jellyfin server publishes extension views the client renders natively — a Photos library (folders, grid, slideshow, options) and a Zabbix monitoring dashboard — rather than hard-coded pages.
+- **The same clean-room UI everywhere.** One interface runs as the Windows desktop app, an installable PWA served straight from Jellyfin (*Tazzfin Web* plugin), and the Roku app — same layout, themes, shortcuts and settings.
+- **A Windows app that behaves like one.** Run `FrogFin.exe` and it installs per-user (Start Menu + Desktop shortcuts, entry in Settings → Apps with its own uninstaller, no admin prompt). The access token is stored with Windows DPAPI, the UI is a strict-CSP local bundle with no telemetry, and updates come from GitHub Releases with SHA-256 verification.
+
 ## Features
 
-- **Live TV guide** — channel grid with sorting and filters, program details, one-click Record and Record series (rule editor for new-only/all, channel, days, padding, keep-up-to), channel search and remember-last-filter.
-- **DVR** — Schedule page with day / week / series views, calendar, multi-select delete, and edit dialogs for single recordings and series rules.
-- **Libraries** — Movies and TV with detail popups, resume/start-over, favorites and recordings management.
-- **Pre-Recorded** (optional, needs the *Sonarr Subscriptions* server plugin) — browse and request movies/series through Seerr, request status, with cancel.
-- **Search** across libraries, live TV, channels and requests.
-- **Player** with HLS playback, subtitles, audio track and playback quality menus, plus "up next" episode autoplay.
-- **Extensions** (optional, needs the *Tazzfin Hub* server plugin) — Photos and Zabbix views.
-- **Settings** — color themes, playback defaults, Live TV defaults, performance/cache controls, and an **Advanced** area for server/network, plugin connections and API keys, diagnostics and logs.
-- **In-app updates** (Windows build) — checks GitHub Releases with SHA-256 verification before replacing anything.
+- **Live TV guide** — channel grid, program details, one-click Record / Record series, channel search, Favorites-first sorting and filters.
+- **Libraries** — Movies and TV with detail popups, resume/start-over, favorites, and recordings management.
+- **Search** across libraries, live TV programs, channels, Sonarr and Seerr at once.
+- **Player** — HLS playback with subtitles, audio-track and playback-quality menus, plus "up next" episode autoplay.
+- **Settings** — colour themes, playback defaults, Live TV defaults, performance/cache controls, and an **Advanced** area (server & network, performance, plugin connections and API keys, diagnostics and logs), plus Updates, Account and About.
+- **In-app updates** (Windows build) — checks this repo's GitHub Releases; SHA-256 verified before replacing anything.
 
 ## Screenshots
 
