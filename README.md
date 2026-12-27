@@ -68,30 +68,61 @@ Server plugin names and endpoints (for example `/TazzfinWeb`, `/TazzfinHub`) kee
 - No telemetry, analytics or crash uploads.
 - No third-party scripts: the UI is a strict-CSP local bundle.
 
-## Build from source
-
-Layout:
+## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `src/` | C# source for the Windows shell (`Tazzfin.csproj` — output `FrogFin.exe`, `MainForm.cs`, `SetupForm.cs`, `Installer.cs` (self-install/uninstall), `CredStore.cs`, `Settings.cs`, `Program.cs`, `UpdateService.cs`, `app.manifest`) |
-| `web/` | Web UI sources (`tazzfin.html`, `www/app.js`, `app.css`, icons, themes) — copied into the app's bundled assets at build time |
-| `release/` | Installer scripts (`install.cmd`, `install.ps1`, `uninstall.cmd`, `uninstall.ps1`), `README-PC.txt`, `LICENSE.txt` |
-| `tools/` | Build scripts (`prepare_assets.py`, `publish_pc.py`) |
+| `web/` | Shared web UI used by every desktop build (`tazzfin.html`, `www/app.js`, `app.css`, icons, themes) |
+| `windows/` | Windows shell — .NET source (`src/Tazzfin.csproj`, output `FrogFin.exe`), installer scripts (`release/`), build scripts (`tools/`) |
+| `linux/` | Linux desktop host — Electron shell (`main.js`, `preload.js`, `host.js`, `package.json`) that loads the same `web/` UI |
+| `packaging/arch/` | Arch Linux packaging (`PKGBUILD`, launcher `frogfin`, `frogfin.desktop`) |
+| `packaging/debian/` | Debian/Ubuntu packaging (`control`, `frogfin.desktop`, `build-deb.sh`) |
+| `packaging/prepare_web.py` | Builds the flat web bundle the Linux builds load from `web/` |
 | `docs/screenshots/` | Images used in this README |
 
-Requirements to build: .NET SDK 10, Python 3.
+Built downloads are attached to GitHub Releases, not committed to the repository.
+
+## Build from source
+
+### Windows
+
+Requirements: .NET SDK 10, Python 3.
 
 ```bash
-python tools/publish_pc.py
+python windows/tools/publish_pc.py
 ```
 
-This copies `web/` into `assets/` (rewriting `/TazzfinWeb/` paths to `/`), zips it to `assets.zip`, publishes a self-contained win-x64 build to `publish/`, stages the release scripts, and writes `dist/FrogFin-PC-<version>.zip`. Set `DOTNET` if `dotnet` is not on `PATH`.
+This copies `web/` into `windows/assets/` (rewriting `/TazzfinWeb/` paths to `/`), zips it to `windows/assets.zip`, publishes a self-contained win-x64 build to `windows/publish/`, stages the release scripts, and writes `windows/dist/FrogFin-PC-<version>.zip`. Set `DOTNET` if `dotnet` is not on `PATH`.
+
+### Linux (Electron host)
+
+The Linux host runs the same `web/` UI; `main.js` expects the prepared bundle in `web/` beside it (use `packaging/prepare_web.py`). The version lives in `linux/package.json`.
+
+### Debian / Ubuntu (.deb)
+
+Requirements: `python3`, `curl`, `unzip`, `dpkg-deb` (Electron 45.8.2 is downloaded from GitHub Releases during the build).
+
+```bash
+packaging/debian/build-deb.sh [output_dir]
+```
+
+Builds `frogfin_<version>_amd64.deb` with `/opt/frogfin` (Electron runtime + `linux/` host + prepared `web/` bundle), `/usr/bin/frogfin`, the desktop entry and the icon.
+
+### Arch Linux
+
+From a checkout:
+
+```bash
+cd packaging/arch && makepkg -si
+```
+
+The `PKGBUILD` packages `linux/` sources with the `web/` UI built by `packaging/prepare_web.py` and depends on the system `electron` package.
 
 ## Release notes for maintainers
 
-- The version lives in `src/Tazzfin.csproj` (`Version`, `AssemblyVersion`, `FileVersion`), `tools/publish_pc.py` (`VERSION`), and the header line of `release/README-PC.txt`.
-- In-app updates read `UpdateService.Repo` (set to `tazzvon/jellyfin-client`). Each release is tagged `v<version>` with a `FrogFin-PC-<version>.zip` asset and a `sha256.txt` asset; GitHub's asset digest is also accepted.
+- Versions: `windows/src/Tazzfin.csproj` (`Version`, `AssemblyVersion`, `FileVersion`), `windows/tools/publish_pc.py` (`VERSION`), `windows/release/README-PC.txt` header, `linux/package.json`, `packaging/arch/PKGBUILD` (`pkgver`) and `packaging/debian/control`.
+- In-app updates read `UpdateService.Repo` (set to `tazzvon/jellyfin-client`). Each release is tagged `v<version>` with a `FrogFin-PC-<version>.zip` asset and a `sha256.txt` asset; GitHub's asset digest is also accepted. The updater only accepts assets whose name starts with `FrogFin-PC-` and ends in `.zip`.
+- Release assets: the Windows zip, the `.deb`, and a source tarball (`frogfin-<version>-source.tar.gz`, GPL-2.0-only requires offering the matching source). Do not publish extra `.zip` assets on Windows releases and always keep the Windows zip in the latest release so Windows users update cleanly.
 - The Windows shell is still named `Tazzfin` internally (namespace, `/TazzfinWeb/` URL prefix and `Tazzfin.local` local origin) for compatibility with existing installs and the server-side plugins.
 
 ## License

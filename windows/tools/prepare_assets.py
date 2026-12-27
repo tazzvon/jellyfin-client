@@ -7,9 +7,10 @@ If web/ is missing, falls back to a sibling Tazzfin web plugin checkout (develop
 import pathlib, zipfile, shutil, sys
 
 BASE = pathlib.Path(__file__).resolve().parent.parent
-WEB = BASE / "web"
+REPO = BASE.parent
+WEB = REPO / "web"
 if not (WEB / "tazzfin.html").is_file():
-    dev = BASE.parent / "jellyfin-tazzfin-web" / "src" / "Jellyfin.Plugin.TazzfinWeb"
+    dev = REPO.parent / "jellyfin-tazzfin-web" / "src" / "Jellyfin.Plugin.TazzfinWeb"
     if (dev / "tazzfin.html").is_file():
         WEB = dev
 if not (WEB / "tazzfin.html").is_file():

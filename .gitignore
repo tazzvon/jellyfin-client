@@ -1,10 +1,15 @@
 # build output
-src/bin/
-src/obj/
-publish/
+windows/src/bin/
+windows/src/obj/
+windows/publish/
+windows/dist/
+windows/assets/
+windows/assets.zip
 dist/
-assets/
-assets.zip
+build/
+node_modules/
+*.deb
+*.pkg.tar.*
 *.user
 *.suo
 .vs/

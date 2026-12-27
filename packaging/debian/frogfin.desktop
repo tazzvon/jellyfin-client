@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FrogFin
+Comment=Jellyfin client
+Exec=frogfin
+Icon=frogfin
+Terminal=false
+Categories=AudioVideo;Video;Player;
+StartupWMClass=FrogFin
