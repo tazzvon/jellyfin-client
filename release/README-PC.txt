@@ -1,0 +1,45 @@
+FrogFin Desktop 0.1.33 (Windows x64 — portable folder)
+=====================================================
+Note: This build is unsigned. Windows SmartScreen/antivirus may warn about
+an unknown publisher. That is expected for unsigned binaries; verify the
+source/hash and do not disable antivirus. Code signing is planned.
+
+Requirements: Windows 10/11 x64, Microsoft Edge WebView2 Runtime
+(available by default on Windows 11; otherwise install the Evergreen
+Runtime from https://developer.microsoft.com/microsoft-edge/webview2/).
+
+Install:
+  Extract this zip and run FrogFin.exe. FrogFin offers to install itself for
+  your Windows account: it copies itself to %LOCALAPPDATA%\Programs\FrogFin,
+  creates Start Menu and Desktop shortcuts, and adds FrogFin to Settings >
+  Apps (Add or Remove Programs) with a working uninstaller. No administrator
+  rights are required. Existing saved sign-in data is carried over, and old
+  Tazzfin shortcuts/folders are cleaned up.
+  Choose "Run without installing" to use it straight from this folder, or run
+  install.cmd / install.ps1 (or FrogFin.exe --portable) for a scripted install
+  or to skip the prompt.
+
+First run:
+  Enter your Jellyfin server address. HTTPS is recommended. HTTP requires
+  checking the confirmation box. Self-signed/invalid certificates are
+  rejected; certificate verification is never disabled.
+
+Security:
+  The FrogFin UI and assets are bundled inside FrogFin.exe; no Tazzfin-Web
+  plugin is required on the server. The Jellyfin access token and device
+  ID are encrypted with Windows DPAPI (CurrentUser) under
+  %LOCALAPPDATA%\FrogFin and are removed on sign-out/uninstall.
+  No telemetry or crash uploads are performed.
+
+Optional server plugins:
+  Sonarr Subscriptions, Tazzfin Hub, Photos and Zabbix remain optional and
+  are detected automatically when installed on the server.
+
+Reset:
+  Run: FrogFin.exe --reset   (clears saved server + encrypted credentials).
+
+Uninstall:
+  Use Settings -> Apps -> FrogFin -> Uninstall, or run uninstall.cmd.
+
+License: GNU GPL v2 (see LICENSE.txt). FrogFin is an independent clean-room
+project and is not affiliated with Jellyfin or Moonfin.

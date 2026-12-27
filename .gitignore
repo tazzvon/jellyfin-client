@@ -1,0 +1,10 @@
+# build output
+src/bin/
+src/obj/
+publish/
+dist/
+assets/
+assets.zip
+*.user
+*.suo
+.vs/
