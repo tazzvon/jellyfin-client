@@ -1,4 +1,4 @@
-FrogFin Desktop 0.1.38 (Windows x64 — portable folder)
+FrogFin Desktop 0.1.39 (Windows x64 — portable folder)
 =====================================================
 Note: This build is unsigned. Windows SmartScreen/antivirus may warn about
 an unknown publisher. That is expected for unsigned binaries; verify the

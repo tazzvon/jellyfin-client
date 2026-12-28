@@ -40,6 +40,7 @@ const recentKey=()=>'tzrecent_'+(auth.userId||'anon');
 function recall(){try{return JSON.parse(localStorage[recentKey()]||localStorage.tzrecent||'[]')}catch{return[]}}
 function addRecent(c){const l=recall().filter(x=>x.id!==c.id);l.unshift({id:c.id,name:c.name||'',num:c.num||''});try{localStorage[recentKey()]=JSON.stringify(l.slice(0,12))}catch{}}
 function jumpGuide(id){G.jump=id;G.pin=id;G.jumpProg=null;side(true);mark($('[data-ic=home]'));guide()}
+function channelSearchDialog(c){const fav=!!c.UserData?.IsFavorite;tzModal({title:c.Name,sub:c.ChannelNumber?('Channel '+c.ChannelNumber):'',actions:[{label:'Watch channel',primary:true,fn:()=>{closeTz();play(c.Id)}},{label:'Go to guide',fn:()=>{closeTz();jumpGuide(c.Id)}},{label:fav?'\u2665 Favorited':'\u2661 Favorite',fn:async()=>{try{const on=!fav;await api(`/Users/${auth.userId}/FavoriteItems/${c.Id}`,null,on?'POST':'DELETE');c.UserData=c.UserData||{};c.UserData.IsFavorite=on;closeTz()}catch(e){fail(e)}}},{label:'Close',fn:closeTz}]})}
 function jumpProgram(id,pid,st){G.jump=id;G.pin=id;G.jumpProg=pid;if(st){G.viewMs=Math.floor((Date.parse(st)-36e5)/18e5)*18e5;G.wkOff=weekOffFor(G.viewMs)}side(true);mark($('[data-ic=home]'));guide()}
 async function home(){
   $('#stage').classList.remove('guidebg');$('h1').textContent='Home';
@@ -222,11 +223,11 @@ function search(scope='global'){const box=page('Search'),bar=el('div','sbar row'
       guideOnly?skip:safe(items('Movie')),guideOnly?skip:safe(sr('SeerrSearch?query='+enc).then(d=>d.items||[]))]);
     if(k!==n||!out.isConnected)return;
     const pg=x=>()=>{const live=Date.parse(x.StartDate)<=Date.now();const c=pCard(img(x.ImageTags?.Primary?x.Id:x.ChannelId,240),x.Name,[x.ChannelName||'',live?'LIVE':when(x.StartDate)]);
-      c.onclick=()=>jumpProgram(x.ChannelId,x.Id,x.StartDate);return c};
+      c.onclick=async()=>{if(guideOnly)return jumpProgram(x.ChannelId,x.Id,x.StartDate);let ch2=(ch||[]).find(cc=>cc.Id===x.ChannelId)||{Id:x.ChannelId,Name:x.ChannelName||'',UserData:{}};let sbm=null;try{const st=await api('/LiveTv/SeriesTimers');sbm=new Map((st.Items||[]).map(r=>[String(r.Name||'').toLowerCase(),r]))}catch(e){}programDialog(x,ch2,el('button'),false,sbm)};return c};
     const current=prog.filter(x=>new Set(ch.map(c=>c.Id)).has(x.ChannelId)&&Date.parse(x.EndDate)>Date.now()).sort((a,b)=>a.StartDate.localeCompare(b.StartDate));
-    cats=[['Studios',studios.map(x=>()=>{const c=pCard(img(x.Id,240),x.Name,[]);c.onclick=async()=>{const box=page(x.Name);try{grid(box,(await api(`/Users/${u}/Items?Recursive=true&IncludeItemTypes=Movie,Series&StudioIds=${x.Id}`)).Items.map(item))}catch(e){fail(e)}};return c})],
-      ['Series',series.map(lib)],['Sonarr',son.map(x=>()=>sonarr(x))],['Programs',current.filter(x=>!x.IsMovie).map(pg)],
-      ['Channels',ch.filter(c=>c.Name.toLowerCase().includes(low)||String(c.ChannelNumber)===term).map(c=>()=>{const b=pCard(img(c.Id,240),c.Name,[String(c.ChannelNumber||'')]);b.onclick=()=>guideOnly?toGuide(c.Id):play(c.Id);return b})],
+    cats=[['Studios',studios.map(x=>()=>{const c=pCard(img(x.Id,240),x.Name,[]);const openStudio=async()=>{const box=page(x.Name);try{grid(box,(await api(`/Users/${u}/Items?Recursive=true&IncludeItemTypes=Movie,Series&StudioIds=${x.Id}`)).Items.map(item))}catch(e){fail(e)}};c.onclick=()=>tzModal({title:x.Name,actions:[{label:'Show titles',primary:true,fn:()=>{closeTz();openStudio()}},{label:'Close',fn:closeTz}]});return c})],
+      ['Series',series.map(x=>()=>{const c=card(item(x),120,170);c.onclick=()=>tzModal({title:x.Name,actions:[{label:'Open series page',primary:true,fn:()=>{closeTz();episodes(item(x))}},{label:'Close',fn:closeTz}]});return c})],['Sonarr',son.map(x=>()=>sonarr(x))],['Programs',current.filter(x=>!x.IsMovie).map(pg)],
+      ['Channels',ch.filter(c=>c.Name.toLowerCase().includes(low)||String(c.ChannelNumber)===term).map(c=>()=>{const b=pCard(img(c.Id,240),c.Name,[String(c.ChannelNumber||'')]);b.onclick=()=>{if(guideOnly)return toGuide(c.Id);channelSearchDialog(c)};return b})],
       ['Movies',[...current.filter(x=>x.IsMovie).map(pg),...movies.map(lib)]],['Seerr',seerr.map(x=>()=>sCard(x))]].map(([name,cards])=>({name,cards}));
     draw()}
   q.oninput=()=>{clearTimeout(t);t=setTimeout(run,350)};
