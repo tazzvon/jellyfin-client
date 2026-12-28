@@ -620,9 +620,10 @@ async function extSlideshow(x){const {wrap,bar}=extShell(x);const im=el('img');i
   next();extTimer=setInterval(next,secs*1000);}
 // ---------- Settings ----------
 const ACCENTS=[['Teal','#35C9B4','teal'],['Amber','#F2A93B','amber'],['Rose','#E85A78','rose'],['Violet','#9B7BFF','violet'],['Ocean','#4AA8FF','ocean'],['Green','#58C96B','green']];
-async function applyAccent(c,pal){c=String(c||'#35C9B4');const sg=$('#stage');if(sg){sg.style.backgroundImage='';sg.style.setProperty('--tz-tint',c)}
+async function applyAccent(c,pal){c=String(c||'#35C9B4');const sg=$('#stage');const isB=(pal==='black');if(sg){if(isB){sg.style.backgroundImage='none';sg.style.background='#000';sg.style.setProperty('--tz-tint','#35C9B4')}else{sg.style.background='';sg.style.backgroundImage='';sg.style.setProperty('--tz-tint',c)}}
+  if(isB)c='#35C9B4';
   try{localStorage.tzaccent=c}catch(e){}if(pal){try{localStorage.tzpalette=pal}catch(e){}}
-  document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('on',(b.dataset.c||'').toUpperCase()===c.toUpperCase()));
+  document.querySelectorAll('.swatch').forEach(b=>{if(b.dataset.black==='1'){b.classList.toggle('on',isB)}else{b.classList.toggle('on',!isB&&(b.dataset.c||'').toUpperCase()===c.toUpperCase())}});
   let lk=$('#tzaccentlink');
   if(c.toUpperCase()==='#35C9B4'){if(lk)lk.remove();return}
   const hex=c.replace('#','').toUpperCase();
@@ -633,7 +634,7 @@ function settings(sec){const box=page('Settings');const active=sec||'appearance'
   const advTabs=['network','performance','integrations','prerecorded','advanced'];if(advTabs.includes(active)){const ab=el('div','tabs');ab.style.marginBottom='18px';[['Server & network','network'],['Performance','performance'],['Integrations','integrations'],['Pre-Recorded & requests','prerecorded'],['Diagnostics','advanced']].forEach(([t,k])=>{const b=el('button','tab'+(k===active?' on':''),t);b.onclick=()=>settings(k);ab.append(b)});box.append(ab)}
   if(active==='appearance'){
     const x=el('section');x.append(el('h2','','Appearance'));x.append(el('p','','Choose a color theme. It changes the accent color and tints the background.'));x.lastChild.id='setnote';
-    const sw=el('div','row');sw.style.marginTop='16px';ACCENTS.forEach(([n,c,pal])=>{const b=el('button','swatch');b.style.background=c;b.title=n;b.dataset.c=c;b.onclick=()=>applyAccent(c,pal);sw.append(b)});x.append(sw);box.append(x);
+    const sw=el('div','row');sw.style.marginTop='16px';ACCENTS.forEach(([n,c,pal])=>{const b=el('button','swatch');b.style.background=c;b.title=n;b.dataset.c=c;b.onclick=()=>applyAccent(c,pal);sw.append(b)});{const bb=el('button','swatch');bb.style.background='#000';bb.style.boxShadow='inset 0 0 0 1px #333';bb.title='Black (no background gradient)';bb.dataset.c='#35C9B4';bb.dataset.pal='black';bb.dataset.black='1';bb.onclick=()=>applyAccent('#35C9B4','black');sw.append(bb)}x.append(sw);box.append(x);
   }else if(active==='integrations'){
     const x=el('section');x.append(el('h2','','Integrations'));const note=el('p','','Optional server plugins and the services behind them. Status shows whether the connection actually works, not just whether it is switched on.');note.id='setnote';x.append(note);
     const defs=[
@@ -770,7 +771,7 @@ function settings(sec){const box=page('Settings');const active=sec||'appearance'
     const x=el('section');x.append(el('h2','','About'));const lines=['FrogFin is an independent, clean-room Jellyfin client for Windows and the web.','','It is free software under the GNU General Public License v2. FrogFin is not affiliated with or endorsed by Jellyfin or Moonfin.','','FrogFin Web v0.1','','Live TV and guide, DVR recording and schedule editing, Recorded TV, search, favorites, a personalized Home screen, Extensions and color themes.'];
     lines.forEach(t=>x.append(el('p','',t)));x.querySelectorAll('p').forEach(p=>p.id='setnote');box.append(x);
   }
-  document.querySelectorAll('.swatch').forEach(b=>{const ac=localStorage.tzaccent;if(ac)b.classList.toggle('on',b.dataset.c===ac)});
+  document.querySelectorAll('.swatch').forEach(b=>{const ac=localStorage.tzaccent;const isBk=(localStorage.tzpalette==='black');if(b.dataset.black==='1'){b.classList.toggle('on',isBk)}else if(ac){b.classList.toggle('on',!isBk&&b.dataset.c===ac)}});
 }
 function sideSettings(active){document.querySelectorAll('#side .nav:not(#acct)').forEach(b=>b.remove());
   const list=[['Home','home',()=>{side(false);home()}],['Appearance','appearance',()=>settings('appearance')],['Playback','arrow_right_circle',()=>settings('playback')],['Live TV','guide',()=>settings('livetv')],['Advanced','settings',()=>settings('advanced')],...(window.__tzHostMode?[['Updates','info',()=>settings('updates')]]:[]),['Account','user',()=>settings('account')],['About','about',()=>settings('about')]];
@@ -848,7 +849,24 @@ const autoBitrate=()=>detectDisplay().br;
 addEventListener('resize',fit);fit();
 const tick=()=>{const d=new Date();$('#date').textContent=d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})+' · '+clock(d)};tick();setInterval(tick,15000);
 if(auth.token){$('#login').hidden=true;home();name();probeExtensions()}
-try{if(localStorage.tzaccent){const a=ACCENTS.find(x=>x[1]===localStorage.tzaccent)||ACCENTS[0];applyAccent(a[1],a[2])}}catch{}
+try{if(localStorage.tzpalette==='black'){applyAccent('#35C9B4','black')}else if(localStorage.tzaccent){const a=ACCENTS.find(x=>x[1]===localStorage.tzaccent)||ACCENTS[0];applyAccent(a[1],a[2])}}catch{}
+ setTimeout(()=>{try{if(window.__tzHostVersion&&(window.__tzHostMode||(window.chrome&&window.chrome.webview)))autoUpdateCheck()}catch(e){}},4000);
 
 if(!window.__tzHostMode&&"serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{}))}
 if(window.chrome&&window.chrome.webview){window.chrome.webview.addEventListener('message',ev=>{const d=ev.data;if(d&&d.type){(window.__tzHostMsgHandlers||[]).forEach(h=>{try{h(d)}catch(e){}})}});}
+
+async function autoUpdateCheck(){
+  try{
+    const cur=String(window.__tzHostVersion||'').replace(/\.0$/,'').replace(/\.0$/,'');
+    if(!cur)return;
+    const r=await fetch('https://api.github.com/repos/tazzvon/jellyfin-client/releases/latest',{headers:{'Accept':'application/vnd.github+json'}});
+    if(!r.ok)return;
+    const d=await r.json();
+    const latest=String(d.tag_name||'').replace(/^v/i,'');
+    if(!latest)return;
+    const pa=latest.split('.').map(x=>parseInt(x,10)||0),pb=cur.split('.').map(x=>parseInt(x,10)||0);
+    let newer=false;
+    for(let i=0;i<Math.max(pa.length,pb.length);i++){const a=pa[i]||0,b=pb[i]||0;if(a>b){newer=true;break}if(a<b){break}}
+    if(newer&&!sessionStorage.tzupdtoast){sessionStorage.tzupdtoast='1';tzToast('UPDATE AVAILABLE','FrogFin v'+latest,'Open Settings > Updates to install the update.','ok')}
+  }catch(e){}
+}
