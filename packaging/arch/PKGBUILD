@@ -2,7 +2,7 @@
 # Build from a checkout of https://github.com/tazzvon/jellyfin-client:
 #   cd packaging/arch && makepkg -si
 pkgname=froggyfin
-pkgver=0.1.51
+pkgver=0.1.52
 pkgrel=1
 pkgdesc='Jellyfin desktop client'
 arch=('any')
