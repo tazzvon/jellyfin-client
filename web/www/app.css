@@ -268,7 +268,7 @@ h2{font-size:24px}h2:before{content:"";display:inline-block;width:4px;height:22p
 .tabs .on{color:#0E1116;background:#35C9B4;border-color:#35C9B4;font-weight:700}
 
 .frogload{position:relative;width:200px;height:130px;flex:none;display:grid;place-items:center}
-.frog{position:absolute;left:50%;top:50%;width:126px;height:84px;margin:-42px 0 0 -63px;display:block;background:url(/TazzfinWeb/frog.png) 0 0/1200% 100% no-repeat;animation:frogframes 1.08s steps(12) infinite,froghop 1.08s linear infinite;pointer-events:none}
+.frog{position:absolute;left:50%;top:50%;width:126px;height:84px;margin:-42px 0 0 -63px;display:block;background:url(frog.png) 0 0/1200% 100% no-repeat;animation:frogframes 1.08s steps(12) infinite,froghop 1.08s linear infinite;pointer-events:none}
 @keyframes frogframes{from{background-position:0 0}to{background-position:-1512px 0}}
 @keyframes froghop{0%{transform:translateY(0)}8.333%{transform:translateY(0)}16.667%{transform:translateY(-3px)}25%{transform:translateY(-8px)}33.333%{transform:translateY(-12px)}41.667%{transform:translateY(-16px)}50%{transform:translateY(-16px)}58.333%{transform:translateY(-13px)}66.667%{transform:translateY(-9px)}75%{transform:translateY(-5px)}83.333%{transform:translateY(-1px)}91.667%{transform:translateY(0)}100%{transform:translateY(0)}}
 
