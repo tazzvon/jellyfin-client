@@ -620,7 +620,7 @@ async function extSlideshow(x){const {wrap,bar}=extShell(x);const im=el('img');i
   next();extTimer=setInterval(next,secs*1000);}
 // ---------- Settings ----------
 const ACCENTS=[['Teal','#35C9B4','teal'],['Amber','#F2A93B','amber'],['Rose','#E85A78','rose'],['Violet','#9B7BFF','violet'],['Ocean','#4AA8FF','ocean'],['Green','#58C96B','green']];
-async function applyAccent(c,pal){c=String(c||'#35C9B4');const sg=$('#stage');const isB=(pal==='black');if(sg){if(isB){sg.style.backgroundImage='none';sg.style.background='#000';sg.style.setProperty('--tz-tint','#35C9B4')}else{sg.style.background='';sg.style.backgroundImage='';sg.style.setProperty('--tz-tint',c)}}
+async function applyAccent(c,pal){c=String(c||'#35C9B4');const sg=$('#stage');const isB=(pal==='black');if(sg){sg.style.background='';sg.style.backgroundImage='';if(isB){sg.classList.add('tzblack');sg.style.setProperty('--tz-tint','#35C9B4')}else{sg.classList.remove('tzblack');sg.style.setProperty('--tz-tint',c)}}
   if(isB)c='#35C9B4';
   try{localStorage.tzaccent=c}catch(e){}if(pal){try{localStorage.tzpalette=pal}catch(e){}}
   document.querySelectorAll('.swatch').forEach(b=>{if(b.dataset.black==='1'){b.classList.toggle('on',isB)}else{b.classList.toggle('on',!isB&&(b.dataset.c||'').toUpperCase()===c.toUpperCase())}});
