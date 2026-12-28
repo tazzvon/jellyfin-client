@@ -8,7 +8,7 @@ const pref=(k,d)=>{try{const v=localStorage['tzset_'+k];return v===undefined?d:J
 let dev;if(window.__tzHostMode&&window.__tzHostDeviceId){dev=window.__tzHostDeviceId}else{try{dev=localStorage.tzdev||=('tazzfin-web-'+Math.random().toString(36).slice(2))}catch{dev='tazzfin-web'}}
 function saveAuth(){if(window.__tzHostMode){try{window.chrome.webview.postMessage({type:'saveAuth',auth})}catch{};return}try{sessionStorage.tazzfin=JSON.stringify(auth);if($('#remember')&&$('#remember').checked){localStorage.tazzfin=JSON.stringify(auth);localStorage.tzremember='1'}else{delete localStorage.tazzfin;delete localStorage.tzremember}}catch{}}
 async function api(path,body,method){
-  const h={'Content-Type':'application/json',Authorization:`MediaBrowser Client="FrogFin", Device="Web", DeviceId="${dev}", Version="${APPVER}"`+(auth.token?`, Token="${auth.token}"`:'')};
+  const h={'Content-Type':'application/json',Authorization:`MediaBrowser Client="FroggyFin", Device="Web", DeviceId="${dev}", Version="${APPVER}"`+(auth.token?`, Token="${auth.token}"`:'')};
   const ms=Math.max(5,Number(pref('nettimeout',30))||30)*1000,ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),ms);let r;
   try{r=await fetch(auth.server+path,{method:method||(body?'POST':'GET'),headers:h,body:body&&JSON.stringify(body),signal:ctl.signal})}
   catch(e){clearTimeout(timer);if(e&&e.name==='AbortError')throw Object.assign(new Error('Request timed out after '+Math.round(ms/1000)+'s'),{timeout:true});throw e}
@@ -123,7 +123,7 @@ video.ontimeupdate=paint;
 $('#track').onclick=e=>{if(!now||now.live)return;const r=e.currentTarget.getBoundingClientRect();video.currentTime=(e.clientX-r.left)/r.width*(now.duration||video.duration)};
 
 
-// ---- native mpv playback bridge (FrogFin Desktop shells: mpv JSON IPC host) ----
+// ---- native mpv playback bridge (FroggyFin Desktop shells: mpv JSON IPC host) ----
 const NAT={ok:false,supported:false,active:false,pos:0,duration:0,paused:false,started:false,opts:null,id:null};
 (function(){
   const host=window.chrome&&window.chrome.webview; if(!host)return;
@@ -616,7 +616,7 @@ async function extConfig(x){extStop();const box=page('Configure · '+(x.name||'E
         const save=el('button','pillbtn','Save settings');save.onclick=async()=>{try{save.disabled=true;await api(saveUrl,st,'POST');tzToast('SETTINGS SAVED',x.name||'','','ok');extMarkSync(x.id);extConfig(x)}catch(e){save.disabled=false;tzNote('Could not save settings',e.message||'')}};box.append(save);
       }else{cfgBox.append(el('p','schempty','This extension has no configurable options.'))}
     }else if(!(x.folderPicker&&x.folderPicker.url)){cfgBox.append(el('p','schempty','This extension has no configurable options yet. Connection status and version are shown above.'))}
-    const notes=el('div','extcfg');const t=el('div','cfgrow');const tl=el('div','lab','Enabled in FrogFin');tl.append(el('small','','Disabled extensions are hidden from the sidebar and cannot be opened.'));const tb=el('button','tab',x.enabled===false?'Enable':'Disable');tb.onclick=async()=>{try{tb.disabled=true;await api('/TazzfinHub/Enabled',{id:x.id,enabled:x.enabled===false},'POST');x.enabled=!(x.enabled===false);try{side(false)}catch(e){}extConfig(x)}catch(e){tb.disabled=false;tzNote('Could not update extension',e.message||'')}};t.append(tl,tb);notes.append(t);box.append(notes);
+    const notes=el('div','extcfg');const t=el('div','cfgrow');const tl=el('div','lab','Enabled in FroggyFin');tl.append(el('small','','Disabled extensions are hidden from the sidebar and cannot be opened.'));const tb=el('button','tab',x.enabled===false?'Enable':'Disable');tb.onclick=async()=>{try{tb.disabled=true;await api('/TazzfinHub/Enabled',{id:x.id,enabled:x.enabled===false},'POST');x.enabled=!(x.enabled===false);try{side(false)}catch(e){}extConfig(x)}catch(e){tb.disabled=false;tzNote('Could not update extension',e.message||'')}};t.append(tl,tb);notes.append(t);box.append(notes);
   }catch(e){box.append(tzErr('Could not load '+(x.name||'extension')+' settings',e.message||'','Retry',()=>extConfig(x)))}finally{end()}}
 function extShell(x){extStop();const wrap=el('div');wrap.id='extview';$('#stage').append(wrap);const title=el('div','',x.name);title.id='exttitle';wrap.append(title);const bar=el('div');bar.id='extbar';wrap.append(bar);return{wrap,bar}}
 function extSetChecked(p,check,sel,exc,all){const anc=[];{let q=p;while(q.includes('/')){q=q.slice(0,q.lastIndexOf('/'));anc.push(q)}}const desc=[...all].filter(f=>f.startsWith(p+'/'));
@@ -739,7 +739,7 @@ function settings(sec){const box=page('Settings');const active=sec||'appearance'
     const x=el('section');x.append(el('h2','','Diagnostics'));const n=el('p','','Recent client errors, connection checks and diagnostics details.');n.id='setnote';x.append(n);
     const card=el('div','updcard');const row=(k)=>{const d=el('div','updrow'),l=el('span','',k),v=el('b','','—');d.append(l,v);card.append(d);return v};
     const vApp=row('App version'),vSrv=row('Server'),vUser=row('Signed in as'),vVer=row('Server version'),vExt=row('Extensions'),vGuide=row('Guide cache');
-    vApp.textContent=(window.__tzHostVersion?String(window.__tzHostVersion).replace(/\.0$/,'').replace(/\.0$/,''):'FrogFin Web '+APPVER);vSrv.textContent=auth.server||'—';vUser.textContent=auth.userName||'—';
+    vApp.textContent=(window.__tzHostVersion?String(window.__tzHostVersion).replace(/\.0$/,'').replace(/\.0$/,''):'FroggyFin Web '+APPVER);vSrv.textContent=auth.server||'—';vUser.textContent=auth.userName||'—';
     try{let n2=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('tz_ch_'))n2++}vGuide.textContent=n2?n2+(n2===1?' channel list':' channel lists'):'Empty'}catch(e){}
     x.append(card);
     const tests=[['Server API',()=>api('/System/Info/Public').then(d=>d.ServerName||'OK')],['Live TV',()=>api(`/LiveTv/Channels?UserId=${auth.userId}`).then(d=>{const n=d.TotalRecordCount!=null?d.TotalRecordCount:(d.Items||[]).length;return n+(n===1?' channel':' channels')})],['Guide timers',()=>api('/LiveTv/Timers').then(d=>(d.Items||[]).length+' timers')],['Pre-Recorded (Seerr)',()=>api('/SonarrSubscriptions/SeerrInfo').then(d=>d.connected?'connected':'not connected')],['Tazzfin Hub',()=>api('/TazzfinHub/Hub').then(d=>(d.extensions||[]).length+' extensions')]];
@@ -774,7 +774,7 @@ function settings(sec){const box=page('Settings');const active=sec||'appearance'
     });
   }else if(active==='updates'){
     const x=el('section');x.append(el('h2','','Updates'));
-    const note=el('p','','FrogFin Desktop can check GitHub for a newer version and install it for you. Updates download over HTTPS and are verified (SHA-256) before anything is replaced.');note.id='setnote';x.append(note);
+    const note=el('p','','FroggyFin Desktop can check GitHub for a newer version and install it for you. Updates download over HTTPS and are verified (SHA-256) before anything is replaced.');note.id='setnote';x.append(note);
     const card=el('div','updcard');
     const row=(k)=>{const d=el('div','updrow'),l=el('span','',k),v=el('b','','—');d.append(l,v);card.append(d);return v};
     const vCur=row('Installed version'),vLat=row('Latest release'),vSt=row('Status');
@@ -784,7 +784,7 @@ function settings(sec){const box=page('Settings');const active=sec||'appearance'
     const notes=el('p','');notes.id='setnote';notes.style.whiteSpace='pre-wrap';notes.style.marginTop='14px';x.append(notes);
     let info=null;
     const host=window.chrome&&window.chrome.webview;
-    const send=m=>{if(host)host.postMessage(m);else vSt.textContent='Updates are only available in the FrogFin Desktop app.'};
+    const send=m=>{if(host)host.postMessage(m);else vSt.textContent='Updates are only available in the FroggyFin Desktop app.'};
     const onMsg=d=>{if(!d||!d.type)return;
       if(d.type==='updateInfo'){chk.disabled=false;
         if(d.current)vCur.textContent=String(d.current).replace(/\.0$/,'').replace(/\.0$/,'');
@@ -799,20 +799,20 @@ function settings(sec){const box=page('Settings');const active=sec||'appearance'
         else if(d.phase==='verify')vSt.textContent='Verifying update…';
         else if(d.phase==='stage')vSt.textContent='Preparing update…';
         else vSt.textContent='Installing update…';
-      }else if(d.type==='updateRestart'){vSt.textContent='Update installed — restarting FrogFin…'}
+      }else if(d.type==='updateRestart'){vSt.textContent='Update installed — restarting FroggyFin…'}
       else if(d.type==='updateError'){chk.disabled=false;ins.disabled=false;ins.style.display='none';vSt.textContent='Update failed: '+(d.error||'unknown error')}
     };
     (window.__tzHostMsgHandlers||(window.__tzHostMsgHandlers=[])).push(onMsg);
-    chk.onclick=()=>{if(!host){vSt.textContent='Updates are only available in the FrogFin Desktop app.';return}chk.disabled=true;ins.style.display='none';notes.textContent='';vSt.textContent='Checking GitHub…';send({type:'updateCheck'})};
+    chk.onclick=()=>{if(!host){vSt.textContent='Updates are only available in the FroggyFin Desktop app.';return}chk.disabled=true;ins.style.display='none';notes.textContent='';vSt.textContent='Checking GitHub…';send({type:'updateCheck'})};
     ins.onclick=()=>{if(!info||!host)return;ins.disabled=true;vSt.textContent='Starting update…';send({type:'updateInstall'})};
-    vSt.textContent=host?'Ready':'Updates are only available in the FrogFin Desktop app.';
+    vSt.textContent=host?'Ready':'Updates are only available in the FroggyFin Desktop app.';
     box.append(x);
   }else if(active==='account'){
     const x=el('section');x.append(el('h2','','Account'));const nm=el('p','','Signed in as ...'),sv=el('p','','Server: '+auth.server);nm.id='setnote';sv.id='setnote';x.append(nm,sv);
     const so=el('button','pillbtn','Sign Out');so.onclick=()=>tzConfirm('Sign out?',window.__tzHostMode?'Sign out on this device? Your Jellyfin account and recordings are not changed.':'Sign out on this browser? Your Jellyfin account and recordings are not changed.','Sign Out',signOut);x.append(so,el('p','',window.__tzHostMode?'Signing out clears the saved sign-in on this device and returns to the sign-in screen. Your Jellyfin account and recordings are not changed.':'Signing out clears this browser’s token and returns to the sign-in screen. Your Jellyfin account and recordings are not changed.'));x.lastChild.id='setnote';box.append(x);
     api('/Users/'+auth.userId).then(u=>nm.textContent='Signed in as '+u.Name).catch(()=>{});
   }else{
-    const x=el('section');x.append(el('h2','','About'));const lines=[window.__tzHostMode?'FrogFin is an independent, clean-room Jellyfin desktop client for Windows and Linux.':'FrogFin is an independent, clean-room Jellyfin client for Windows and the web.','','It is free software under the GNU General Public License v2. FrogFin is not affiliated with or endorsed by Jellyfin or Moonfin.','',(window.__tzHostMode?'FrogFin Desktop v'+String(window.__tzHostVersion||APPVER).replace(/\.0$/,'').replace(/\.0$/,''):'FrogFin Web v'+APPVER),'','Live TV and guide, DVR recording and schedule editing, Recorded TV, search, favorites, a personalized Home screen, Extensions and color themes.'];
+    const x=el('section');x.append(el('h2','','About'));const lines=[window.__tzHostMode?'FroggyFin is an independent, clean-room Jellyfin desktop client for Windows and Linux.':'FroggyFin is an independent, clean-room Jellyfin client for Windows and the web.','','It is free software under the GNU General Public License v2. FroggyFin is not affiliated with or endorsed by Jellyfin or Moonfin.','',(window.__tzHostMode?'FroggyFin Desktop v'+String(window.__tzHostVersion||APPVER).replace(/\.0$/,'').replace(/\.0$/,''):'FroggyFin Web v'+APPVER),'','Live TV and guide, DVR recording and schedule editing, Recorded TV, search, favorites, a personalized Home screen, Extensions and color themes.'];
     lines.forEach(t=>x.append(el('p','',t)));x.querySelectorAll('p').forEach(p=>p.id='setnote');box.append(x);
   }
   document.querySelectorAll('.swatch').forEach(b=>{const ac=localStorage.tzaccent;const isBk=(localStorage.tzpalette==='black');if(b.dataset.black==='1'){b.classList.toggle('on',isBk)}else if(ac){b.classList.toggle('on',!isBk&&b.dataset.c===ac)}});
@@ -840,7 +840,7 @@ function side(inGuide){document.querySelectorAll('#side .nav:not(#acct)').forEac
    :[['Home','home',home],['Search','search',()=>search()],['Live TV','guide',()=>{side(true);guide()}],...(seerrAvailable&&localStorage.tz_seerr!=='0'?[['Pre-Recorded','seerr',requested]]:[]),['Schedule','calendar',schedule],['Libraries','library',()=>document.querySelectorAll('.nav.sub').forEach(b=>b.classList.toggle('shut'))],['Movies','library',()=>library('Movies','Movie'),'sub shut'],['TV','library',()=>library('TV','Series'),'sub shut'],...(extCache.some(x=>x.enabled!==false)?[['Extensions','about',extensions]]:[]),['Settings','settings',settings]];
   list.forEach(([t,ic,fn,cls])=>navBtn(t,ic,fn,cls));if(inGuide){$('#side').append(whenBox());refreshWhen()}$('#side').append($('#acct'),$('#ver'));if(!inGuide)mark($('[data-ic=home]'))}
 const acct=navBtn('Sign out','user',()=>tzConfirm('Sign out?',window.__tzHostMode?'Sign out on this device? Your Jellyfin account and recordings are not changed.':'Sign out on this browser? Your Jellyfin account and recordings are not changed.','Sign Out',signOut),'tool');acct.id='acct';
-$('#side').append(Object.assign(el('div','',(window.__tzHostMode?'FrogFin Desktop · v'+String(window.__tzHostVersion||APPVER):'FrogFin Web · v'+APPVER)),{id:'ver'}));
+$('#side').append(Object.assign(el('div','',(window.__tzHostMode?'FroggyFin Desktop · v'+String(window.__tzHostVersion||APPVER):'FroggyFin Web · v'+APPVER)),{id:'ver'}));
 function name(){api('/Users/'+auth.userId).then(u=>{acct.lastChild.textContent=u.Name;auth.userName=u.Name;saveAuth();rememberProfile()}).catch(console.error)}
 side(false);
 const setOffline=()=>{const o=$('#offline');if(o)o.hidden=navigator.onLine};
@@ -911,6 +911,6 @@ async function autoUpdateCheck(){
     const pa=latest.split('.').map(x=>parseInt(x,10)||0),pb=cur.split('.').map(x=>parseInt(x,10)||0);
     let newer=false;
     for(let i=0;i<Math.max(pa.length,pb.length);i++){const a=pa[i]||0,b=pb[i]||0;if(a>b){newer=true;break}if(a<b){break}}
-    if(newer&&!sessionStorage.tzupdtoast){sessionStorage.tzupdtoast='1';tzToast('UPDATE AVAILABLE','FrogFin v'+latest,'Open Settings > Updates to install the update.','ok')}
+    if(newer&&!sessionStorage.tzupdtoast){sessionStorage.tzupdtoast='1';tzToast('UPDATE AVAILABLE','FroggyFin v'+latest,'Open Settings > Updates to install the update.','ok')}
   }catch(e){}
 }

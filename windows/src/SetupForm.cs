@@ -17,7 +17,7 @@ internal sealed class SetupForm : Form
 
     public SetupForm()
     {
-        Text = "FrogFin Setup";
+        Text = "FroggyFin Setup";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
@@ -56,7 +56,7 @@ internal sealed class SetupForm : Form
             var normalized = (uri.GetLeftPart(UriPartial.Authority) + uri.AbsolutePath).TrimEnd('/');
             _status.Text = "Connecting to server...";
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("FrogFin-Desktop/0.1");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("FroggyFin-Desktop/0.1");
             using var resp = await http.GetAsync(normalized + "/System/Info/Public");
             if (!resp.IsSuccessStatusCode)
             { _status.Text = $"Server replied HTTP {(int)resp.StatusCode}. Check the address and that Jellyfin is running."; return; }
@@ -65,7 +65,7 @@ internal sealed class SetupForm : Form
         }
         catch (HttpRequestException ex) when (ex.InnerException is AuthenticationException || (ex.Message.Contains("SSL", StringComparison.OrdinalIgnoreCase) || ex.Message.Contains("certificate", StringComparison.OrdinalIgnoreCase)))
         {
-            _status.Text = "Certificate error: FrogFin will not disable certificate verification. Use a valid HTTPS certificate or fix the server's certificate.";
+            _status.Text = "Certificate error: FroggyFin will not disable certificate verification. Use a valid HTTPS certificate or fix the server's certificate.";
         }
         catch (TaskCanceledException)
         {

@@ -1,5 +1,5 @@
-// Native mpv playback for the FrogFin Linux host (Electron). mpv is installed by the
-// distribution (Depends: mpv / depends=('mpv')); FrogFin spawns it with a JSON IPC socket,
+// Native mpv playback for the FroggyFin Linux host (Electron). mpv is installed by the
+// distribution (Depends: mpv / depends=('mpv')); FroggyFin spawns it with a JSON IPC socket,
 // runs it fullscreen with mpv's own OSC, and reports position/pause/eof back to the web UI.
 const { spawn } = require('child_process');
 const net = require('net');
@@ -38,7 +38,7 @@ class NativePlayer {
     const sock = path.join(os.tmpdir(), `frogfin-mpv-${process.pid}.sock`);
     try { fs.unlinkSync(sock); } catch (e) {}
     const args = ['--no-terminal', '--force-window=yes', '--fullscreen', '--osc=yes', '--keep-open=no',
-      '--input-ipc-server=' + sock, '--title=' + (p.title || 'FrogFin'), '--user-agent=FrogFin/' + this.version];
+      '--input-ipc-server=' + sock, '--title=' + (p.title || 'FroggyFin'), '--user-agent=FroggyFin/' + this.version];
     if (p.start && p.start > 1) args.push('--start=' + Number(p.start));
     if (p.live) args.push('--cache=yes');
     if (p.ord && p.ord > 0) args.push('--aid=' + Number(p.ord));

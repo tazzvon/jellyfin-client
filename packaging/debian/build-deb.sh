@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the FrogFin .deb from a checkout of this repository.
+# Build the FroggyFin .deb from a checkout of this repository.
 # Needs: python3, curl, dpkg-deb. Electron is downloaded from GitHub Releases.
 # Usage: packaging/debian/build-deb.sh [output_dir]
 set -eu
@@ -13,7 +13,7 @@ VERSION=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["versio
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT INT TERM
 
-echo "==> FrogFin $VERSION (Electron $ELECTRON_VERSION)"
+echo "==> FroggyFin $VERSION (Electron $ELECTRON_VERSION)"
 
 # 1. Electron runtime (linux-x64)
 ZIP="$WORK/electron.zip"

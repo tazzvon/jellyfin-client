@@ -1,4 +1,4 @@
-FrogFin bundles mpv (https://mpv.io) for native video playback on Windows.
+FroggyFin bundles mpv (https://mpv.io) for native video playback on Windows.
 
 mpv is free software, licensed under the GNU General Public License version 2
 or later (GPL-2.0-or-later), with portions under LGPL. The bundled mpv.exe was
@@ -9,6 +9,6 @@ Corresponding source:
   mpv: https://github.com/mpv-player/mpv
   build scripts: https://github.com/shinchiro/mpv-winbuild-cmake
 
-FrogFin itself is licensed under GPL-2.0-only; mpv is used under
+FroggyFin itself is licensed under GPL-2.0-only; mpv is used under
 GPL-2.0-or-later compatibility. Full mpv license text and a written offer for
 the corresponding source are available from the URLs above.

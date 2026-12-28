@@ -8,7 +8,8 @@ try {
   $startDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
   $desk = [Environment]::GetFolderPath("Desktop")
   foreach ($dir in @($startDir, $desk)) {
-    $lnk = $ws.CreateShortcut((Join-Path $dir "FrogFin.lnk"))
+    Remove-Item (Join-Path $dir "FrogFin.lnk") -Force -ErrorAction SilentlyContinue
+    $lnk = $ws.CreateShortcut((Join-Path $dir "FroggyFin.lnk"))
     $lnk.TargetPath = Join-Path $dest "FrogFin.exe"
     $lnk.WorkingDirectory = $dest
     $lnk.IconLocation = (Join-Path $dest "FrogFin.exe") + ",0"
@@ -32,9 +33,9 @@ try {
   $size = [int]((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
   $reg = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\FrogFin"
   New-Item -Path $reg -Force | Out-Null
-  New-ItemProperty -Path $reg -Name DisplayName -Value "FrogFin" -PropertyType String -Force | Out-Null
+  New-ItemProperty -Path $reg -Name DisplayName -Value "FroggyFin" -PropertyType String -Force | Out-Null
   New-ItemProperty -Path $reg -Name DisplayVersion -Value $ver -PropertyType String -Force | Out-Null
-  New-ItemProperty -Path $reg -Name Publisher -Value "FrogFin" -PropertyType String -Force | Out-Null
+  New-ItemProperty -Path $reg -Name Publisher -Value "FroggyFin" -PropertyType String -Force | Out-Null
   New-ItemProperty -Path $reg -Name InstallLocation -Value $dest -PropertyType String -Force | Out-Null
   New-ItemProperty -Path $reg -Name DisplayIcon -Value ($exe + ",0") -PropertyType String -Force | Out-Null
   New-ItemProperty -Path $reg -Name UninstallString -Value ('"' + $uninst + '"') -PropertyType String -Force | Out-Null
@@ -44,8 +45,8 @@ try {
   New-ItemProperty -Path $reg -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null
   New-ItemProperty -Path $reg -Name InstallDate -Value (Get-Date -Format "yyyyMMdd") -PropertyType String -Force | Out-Null
   New-ItemProperty -Path $reg -Name SystemComponent -Value 0 -PropertyType DWord -Force | Out-Null
-  Write-Host "FrogFin $ver installed to $dest"
-  Write-Host "Uninstall from Settings > Apps > Installed apps > FrogFin, or run: $uninst"
+  Write-Host "FroggyFin $ver installed to $dest"
+  Write-Host "Uninstall from Settings > Apps > Installed apps > FroggyFin, or run: $uninst"
 } catch {
   Write-Host "INSTALL FAILED:" $_.Exception.Message
   exit 1

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// Native mpv playback for the FrogFin Windows host. mpv.exe is bundled in the mpv\ folder
+// Native mpv playback for the FroggyFin Windows host. mpv.exe is bundled in the mpv\ folder
 // next to FrogFin.exe (see README-PC.txt for its license / source offer). Playback is driven
 // over mpv's named-pipe JSON IPC; position, pause and end events are posted to the web UI.
 using System.Diagnostics;
@@ -72,7 +72,7 @@ internal sealed class NativePlayer : IDisposable
         StopInternal(true);
         if (_mpv == null)
         {
-            SendEv("error", "mpv.exe is missing from the FrogFin folder");
+            SendEv("error", "mpv.exe is missing from the FroggyFin folder");
             return;
         }
         _stopping = false;
@@ -99,8 +99,8 @@ internal sealed class NativePlayer : IDisposable
         {
             if (!string.IsNullOrEmpty(val)) { args.Add(name); args.Add(val!); }
         }
-        AddOpt("--title", Str(p, "title") ?? "FrogFin");
-        AddOpt("--user-agent", "FrogFin/" + _version);
+        AddOpt("--title", Str(p, "title") ?? "FroggyFin");
+        AddOpt("--user-agent", "FroggyFin/" + _version);
         if (p.TryGetProperty("start", out var st) && st.ValueKind == JsonValueKind.Number && st.GetDouble() > 1)
             AddOpt("--start", st.GetDouble().ToString("0.###", CultureInfo.InvariantCulture));
         if (p.TryGetProperty("live", out var lv) && lv.ValueKind == JsonValueKind.True)

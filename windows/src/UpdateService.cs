@@ -22,10 +22,10 @@ internal sealed class UpdateInfo
     public string? Error { get; init; }
 }
 
-/// <summary>Checks GitHub Releases for a newer FrogFin Desktop build and installs it in place.</summary>
+/// <summary>Checks GitHub Releases for a newer FroggyFin Desktop build and installs it in place.</summary>
 internal static class UpdateService
 {
-    // GitHub "owner/repo" that hosts the FrogFin Desktop releases.
+    // GitHub "owner/repo" that hosts the FroggyFin Desktop releases.
     public const string Repo = "tazzvon/jellyfin-client";
 
     private static readonly HttpClient Http = CreateHttp();
@@ -37,7 +37,7 @@ internal static class UpdateService
     private static HttpClient CreateHttp()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("FrogFinDesktop/" + CurrentVersion);
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("FroggyFinDesktop/" + CurrentVersion);
         c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return c;
     }
@@ -187,7 +187,7 @@ internal static class UpdateService
         Directory.CreateDirectory(stage);
         ZipFile.ExtractToDirectory(zipPath, stage, true);
         if (!File.Exists(Path.Combine(stage, "FrogFin.exe")))
-            throw new InvalidOperationException("The update package is not a FrogFin build.");
+            throw new InvalidOperationException("The update package is not a FroggyFin build.");
         var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
         var exePath = Path.Combine(installDir, "FrogFin.exe");
         var script = Path.Combine(baseDir, "apply.ps1");

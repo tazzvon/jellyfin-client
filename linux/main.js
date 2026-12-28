@@ -1,4 +1,4 @@
-// Linux host for the FrogFin web UI. Replaces the Windows WinForms + WebView2 shell.
+// Linux host for the FroggyFin web UI. Replaces the Windows WinForms + WebView2 shell.
 const { app, BrowserWindow, ipcMain, protocol, safeStorage, shell, dialog, net, session, clipboard } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -66,7 +66,7 @@ function verCmp(a, b) {
 
 async function ghLatest() {
   const res = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'FrogFin/' + VERSION },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'FroggyFin/' + VERSION },
   });
   if (!res.ok) throw new Error('GitHub HTTP ' + res.status);
   return res.json();
@@ -114,7 +114,7 @@ function runCmd(cmd, args, opts) {
 }
 
 async function downloadAsset(asset, dest) {
-  const res = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'FrogFin/' + VERSION } });
+  const res = await net.fetch(asset.browser_download_url, { headers: { 'User-Agent': 'FroggyFin/' + VERSION } });
   if (!res.ok || !res.body) throw new Error('Download HTTP ' + res.status);
   const total = Number(res.headers.get('content-length')) || Number(asset.size) || 0;
   const out = fs.createWriteStream(dest);
@@ -154,7 +154,7 @@ function findSetuidPkexec() {
 }
 
 function makeAskpass(dir) {
-  for (const [bin, args] of [['zenity', '--password --title="FrogFin update"'], ['yad', '--password --title="FrogFin update"'], ['kdialog', '--password "Enter your password to update FrogFin:" --title "FrogFin update"']]) {
+  for (const [bin, args] of [['zenity', '--password --title="FroggyFin update"'], ['yad', '--password --title="FroggyFin update"'], ['kdialog', '--password "Enter your password to update FroggyFin:" --title "FroggyFin update"']]) {
     const b = binOnPath(bin);
     if (b) {
       const f = path.join(dir, 'askpass.sh');

@@ -1,6 +1,6 @@
-# FrogFin
+# FroggyFin
 
-FrogFin is an independent, clean-room desktop client for [Jellyfin](https://jellyfin.org). It is a small Windows app (.NET WinForms shell) that hosts its own web UI inside Microsoft Edge WebView2 and talks directly to your own Jellyfin server — Live TV with a full guide, DVR recording and schedule editing, movies/TV libraries, search, favorites, and optional requests through Seerr and Sonarr.
+FroggyFin is an independent, clean-room desktop client for [Jellyfin](https://jellyfin.org). It is a small Windows app (.NET WinForms shell) that hosts its own web UI inside Microsoft Edge WebView2 and talks directly to your own Jellyfin server — Live TV with a full guide, DVR recording and schedule editing, movies/TV libraries, search, favorites, and optional requests through Seerr and Sonarr.
 
 It is **not affiliated with or endorsed by Jellyfin or Moonfin**.
 
@@ -9,13 +9,13 @@ Free software under the **GNU General Public License v2.0** — see [LICENSE](LI
 ![Home](docs/screenshots/home.jpg)
 ![Live TV guide](docs/screenshots/guide.jpg)
 
-## Why FrogFin is different
+## Why FroggyFin is different
 
-The parts FrogFin was built around — the stock Jellyfin apps and most third-party clients don't do these:
+The parts FroggyFin was built around — the stock Jellyfin apps and most third-party clients don't do these:
 
-- **Full DVR editing in the client.** Jellyfin's server API can edit timers and series rules, but the stock apps only create and cancel them. FrogFin edits both: single recordings (start/stop padding, keep-until, priority, cancel) and series rules (new episodes only / all episodes, this channel / any channel, every day / weekdays / weekends, keep up to N, skip episodes already in your library, priority, cancel).
+- **Full DVR editing in the client.** Jellyfin's server API can edit timers and series rules, but the stock apps only create and cancel them. FroggyFin edits both: single recordings (start/stop padding, keep-until, priority, cancel) and series rules (new episodes only / all episodes, this channel / any channel, every day / weekdays / weekends, keep up to N, skip episodes already in your library, priority, cancel).
 - **One Schedule for everything.** Your Jellyfin DVR timers and series rules are merged with Sonarr's upcoming episodes and Radarr's upcoming movies in one Day / Week / Series calendar with month view, Series/Movies/channel filters, live-recording markers and multi-select delete — no hopping between the DVR page and a Sonarr/Radarr calendar.
-- **A guide built for big lineups.** Built for 1,000+ channel playlists: sort channels by number, name or Favorites first; filter the whole guide to Favorites, Movies, Kids, Sports, News, Music or **Schedule** (only channels you have recordings on); jump to a channel or program from search; FrogFin remembers your last sort and filter. The current program carries a live progress bar.
+- **A guide built for big lineups.** Built for 1,000+ channel playlists: sort channels by number, name or Favorites first; filter the whole guide to Favorites, Movies, Kids, Sports, News, Music or **Schedule** (only channels you have recordings on); jump to a channel or program from search; FroggyFin remembers your last sort and filter. The current program carries a live progress bar.
 - **Pre-Recorded without opening a browser.** Browse Seerr's trending/popular movies and series and request them from inside the client, then follow Request Status with live download progress and cancel. (Optional *Sonarr Subscriptions* server plugin.)
 - **Extensions in the client.** With the optional *Tazzfin Hub* server plugin, your Jellyfin server publishes extension views the client renders natively — a Photos library (folders, grid, slideshow, options) and a Zabbix monitoring dashboard — rather than hard-coded pages.
 - **The same clean-room UI everywhere.** One interface runs as the Windows desktop app, an installable PWA served straight from Jellyfin (*Tazzfin Web* plugin), and the Roku app — same layout, themes, shortcuts and settings.
@@ -40,8 +40,8 @@ The parts FrogFin was built around — the stock Jellyfin apps and most third-pa
 ## Install (Windows 10/11 x64)
 
 1. Download `FrogFin-PC-<version>.zip` from the Releases page and extract it.
-2. Double-click **`FrogFin.exe`**. It offers to install itself: copies to `%LOCALAPPDATA%\Programs\FrogFin`, adds Start Menu and Desktop shortcuts, and registers **FrogFin** under *Settings → Apps → Installed apps* / *Add or Remove Programs* with a working uninstaller (per-user, HKCU — no administrator rights needed). Choose **Run without installing** to keep using it straight from the folder instead.
-3. Start FrogFin and enter your Jellyfin server address. HTTPS is recommended; plain HTTP requires an explicit confirmation. Invalid or self-signed certificates are rejected.
+2. Double-click **`FrogFin.exe`**. It offers to install itself: copies to `%LOCALAPPDATA%\Programs\FroggyFin`, adds Start Menu and Desktop shortcuts, and registers **FroggyFin** under *Settings → Apps → Installed apps* / *Add or Remove Programs* with a working uninstaller (per-user, HKCU — no administrator rights needed). Choose **Run without installing** to keep using it straight from the folder instead.
+3. Start FroggyFin and enter your Jellyfin server address. HTTPS is recommended; plain HTTP requires an explicit confirmation. Invalid or self-signed certificates are rejected.
 
 Scripted or silent installs: run `install.cmd` / `install.ps1`. Uninstall from *Settings → Apps*, or run `FrogFin.exe --uninstall`. `FrogFin.exe --portable` skips the install prompt.
 
@@ -51,7 +51,7 @@ Scripted or silent installs: run `install.cmd` / `install.ps1`. Uninstall from *
 
 ## Optional server plugins
 
-FrogFin works with a stock Jellyfin server. These optional Jellyfin plugins (installed on your server, not shipped here) unlock extra features:
+FroggyFin works with a stock Jellyfin server. These optional Jellyfin plugins (installed on your server, not shipped here) unlock extra features:
 
 | Plugin | Unlocks |
 | --- | --- |
@@ -63,8 +63,8 @@ Server plugin names and endpoints (for example `/TazzfinWeb`, `/TazzfinHub`) kee
 
 ## Privacy and security
 
-- FrogFin is a client only: it changes nothing on your Jellyfin server unless you use a feature that asks the server to (record, request, refresh guide, etc.).
-- The Jellyfin access token and device ID are encrypted with Windows DPAPI (current user) under `%LOCALAPPDATA%\FrogFin`. Signing out or uninstalling removes them.
+- FroggyFin is a client only: it changes nothing on your Jellyfin server unless you use a feature that asks the server to (record, request, refresh guide, etc.).
+- The Jellyfin access token and device ID are encrypted with Windows DPAPI (current user) under `%LOCALAPPDATA%\FroggyFin`. Signing out or uninstalling removes them.
 - No telemetry, analytics or crash uploads.
 - No third-party scripts: the UI is a strict-CSP local bundle.
 
@@ -136,4 +136,4 @@ The `PKGBUILD` packages `linux/` sources with the `web/` UI built by `packaging/
 
 GNU General Public License v2.0. See [LICENSE](LICENSE) and `release/LICENSE.txt`.
 
-FrogFin is an independent clean-room project. Jellyfin and Moonfin are trademarks of their respective owners; this project is not affiliated with or endorsed by either.
+FroggyFin is an independent clean-room project. Jellyfin and Moonfin are trademarks of their respective owners; this project is not affiliated with or endorsed by either.

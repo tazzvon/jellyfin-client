@@ -24,7 +24,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         MigrateLegacyData();
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-        Application.ThreadException += (_, _) => MessageBox.Show("FrogFin encountered an unexpected error. No data was sent anywhere.", "FrogFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        Application.ThreadException += (_, _) => MessageBox.Show("FroggyFin encountered an unexpected error. No data was sent anywhere.", "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
         try
         {
             if (args.Any(a => string.Equals(a, "--uninstall", StringComparison.OrdinalIgnoreCase)))
@@ -54,7 +54,7 @@ internal static class Program
         }
         catch (Exception)
         {
-            MessageBox.Show("FrogFin could not start. Try running FrogFin.exe --reset and signing in again. No data was sent anywhere.", "FrogFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("FroggyFin could not start. Try running FrogFin.exe --reset and signing in again. No data was sent anywhere.", "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

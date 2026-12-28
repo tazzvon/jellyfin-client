@@ -19,7 +19,7 @@ internal sealed class MainForm : Form
     public MainForm(string server)
     {
         _server = server;
-        Text = "FrogFin";
+        Text = "FroggyFin";
         Width = 1280;
         Height = 800;
         MinimumSize = new Size(960, 600);
@@ -76,8 +76,8 @@ internal sealed class MainForm : Form
             catch (WebView2RuntimeNotFoundException)
             {
                 MessageBox.Show(
-                    "Microsoft Edge WebView2 Runtime is required but was not found.\n\nInstall it from:\nhttps://developer.microsoft.com/microsoft-edge/webview2/\n\nthen start FrogFin again.",
-                    "FrogFin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    "Microsoft Edge WebView2 Runtime is required but was not found.\n\nInstall it from:\nhttps://developer.microsoft.com/microsoft-edge/webview2/\n\nthen start FroggyFin again.",
+                    "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 Close();
                 return;
             }
@@ -176,7 +176,7 @@ internal sealed class MainForm : Form
                     }
                     else if (type == "nativeProbe")
                     {
-                        Post(core, new { type = "nativeInfo", available = _native?.Available ?? false, error = (_native?.Available ?? false) ? null : "mpv.exe is missing from the FrogFin folder" });
+                        Post(core, new { type = "nativeInfo", available = _native?.Available ?? false, error = (_native?.Available ?? false) ? null : "mpv.exe is missing from the FroggyFin folder" });
                     }
                     else if (type == "nativePlay" && _native != null)
                     {
@@ -236,7 +236,7 @@ internal sealed class MainForm : Form
         }
         catch (Exception)
         {
-            MessageBox.Show("FrogFin could not start its display component. Make sure WebView2 Runtime is installed and try again.", "FrogFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("FroggyFin could not start its display component. Make sure WebView2 Runtime is installed and try again.", "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
     }

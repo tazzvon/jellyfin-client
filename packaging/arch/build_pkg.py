@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an Arch Linux binary package (.pkg.tar.zst) for FrogFin without needing makepkg.
+"""Build an Arch Linux binary package (.pkg.tar.zst) for FroggyFin without needing makepkg.
 Usage: python3 packaging/arch/build_pkg.py [output_dir]
 """
 import pathlib, shutil, subprocess, sys, tarfile, os

@@ -1,4 +1,4 @@
-FrogFin Desktop 0.1.48 (Windows x64 — portable folder)
+FroggyFin Desktop 0.1.49 (Windows x64 — portable folder)
 =====================================================
 Note: This build is unsigned. Windows SmartScreen/antivirus may warn about
 an unknown publisher. That is expected for unsigned binaries; verify the
@@ -9,9 +9,9 @@ Requirements: Windows 10/11 x64, Microsoft Edge WebView2 Runtime
 Runtime from https://developer.microsoft.com/microsoft-edge/webview2/).
 
 Install:
-  Extract this zip and run FrogFin.exe. FrogFin offers to install itself for
-  your Windows account: it copies itself to %LOCALAPPDATA%\Programs\FrogFin,
-  creates Start Menu and Desktop shortcuts, and adds FrogFin to Settings >
+  Extract this zip and run FrogFin.exe. FroggyFin offers to install itself for
+  your Windows account: it copies itself to %LOCALAPPDATA%\Programs\FroggyFin,
+  creates Start Menu and Desktop shortcuts, and adds FroggyFin to Settings >
   Apps (Add or Remove Programs) with a working uninstaller. No administrator
   rights are required. Existing saved sign-in data is carried over, and old
   Tazzfin shortcuts/folders are cleaned up.
@@ -25,10 +25,10 @@ First run:
   rejected; certificate verification is never disabled.
 
 Security:
-  The FrogFin UI and assets are bundled inside FrogFin.exe; no Tazzfin-Web
+  The FroggyFin UI and assets are bundled inside FrogFin.exe; no Tazzfin-Web
   plugin is required on the server. The Jellyfin access token and device
   ID are encrypted with Windows DPAPI (CurrentUser) under
-  %LOCALAPPDATA%\FrogFin and are removed on sign-out/uninstall.
+  %LOCALAPPDATA%\FroggyFin and are removed on sign-out/uninstall.
   No telemetry or crash uploads are performed.
 
 Optional server plugins:
@@ -39,16 +39,16 @@ Reset:
   Run: FrogFin.exe --reset   (clears saved server + encrypted credentials).
 
 Uninstall:
-  Use Settings -> Apps -> FrogFin -> Uninstall, or run uninstall.cmd.
+  Use Settings -> Apps -> FroggyFin -> Uninstall, or run uninstall.cmd.
 
 
 Native playback (mpv):
-  FrogFin plays video through mpv, launched with the mpv\mpv.exe bundled in this folder
+  FroggyFin plays video through mpv, launched with the mpv\mpv.exe bundled in this folder
   (GPL-2.0-or-later; see MPV-NOTICE.txt). Playback opens in a fullscreen mpv window with
   its own on-screen controls (space = pause, arrow keys = seek, q = stop). mpv handles
   HEVC/H.265, AV1, AC-3/E-AC-3 and other codecs directly, so Jellyfin can direct-play
   HEVC live channels instead of transcoding. Progress and pause state are reported to
-  Jellyfin from FrogFin while mpv plays.
+  Jellyfin from FroggyFin while mpv plays.
 
-License: GNU GPL v2 (see LICENSE.txt). FrogFin is an independent clean-room
+License: GNU GPL v2 (see LICENSE.txt). FroggyFin is an independent clean-room
 project and is not affiliated with Jellyfin or Moonfin.

@@ -35,7 +35,7 @@ internal static class Installer
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Could not install FrogFin: " + ex.Message + "\n\nYou can keep using it from this folder, or close FrogFin and run install.cmd.", "FrogFin Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("Could not install FroggyFin: " + ex.Message + "\n\nYou can keep using it from this folder, or close FroggyFin and run install.cmd.", "FroggyFin Setup", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return true;
         }
     }
@@ -59,10 +59,11 @@ internal static class Installer
 
     public static void Uninstall()
     {
-        var res = MessageBox.Show("Uninstall FrogFin?\n\nThis removes the app, its Start Menu and Desktop shortcuts, the Installed apps entry, and saved sign-in data for this Windows account.",
-            "Uninstall FrogFin", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
+        var res = MessageBox.Show("Uninstall FroggyFin?\n\nThis removes the app, its Start Menu and Desktop shortcuts, the Installed apps entry, and saved sign-in data for this Windows account.",
+            "Uninstall FroggyFin", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (res != DialogResult.Yes) return;
         KillOtherInstances();
+        RemoveShortcuts("FroggyFin.lnk");
         RemoveShortcuts("FrogFin.lnk");
         RemoveShortcuts("Tazzfin.lnk");
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FrogFin", false); } catch { }
@@ -84,7 +85,7 @@ internal static class Installer
             }
         }
         catch { }
-        MessageBox.Show("FrogFin has been uninstalled.", "FrogFin", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show("FroggyFin has been uninstalled.", "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     private static void KillOtherInstances()
@@ -115,11 +116,12 @@ internal static class Installer
         foreach (var d in dirs)
         {
             if (string.IsNullOrEmpty(d) || !Directory.Exists(d)) continue;
-            dynamic lnk = ws.CreateShortcut(Path.Combine(d, "FrogFin.lnk"));
+            try { var old = Path.Combine(d, "FrogFin.lnk"); if (File.Exists(old)) File.Delete(old); } catch { }
+            dynamic lnk = ws.CreateShortcut(Path.Combine(d, "FroggyFin.lnk"));
             lnk.TargetPath = ExePath;
             lnk.WorkingDirectory = InstallDir;
             lnk.IconLocation = ExePath + ",0";
-            lnk.Description = "FrogFin";
+            lnk.Description = "FroggyFin";
             lnk.Save();
         }
     }
@@ -144,9 +146,9 @@ internal static class Installer
         var uninstall = "\"" + ExePath + "\" --uninstall";
         using var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FrogFin");
         if (k == null) return;
-        k.SetValue("DisplayName", "FrogFin", RegistryValueKind.String);
+        k.SetValue("DisplayName", "FroggyFin", RegistryValueKind.String);
         k.SetValue("DisplayVersion", Version, RegistryValueKind.String);
-        k.SetValue("Publisher", "FrogFin", RegistryValueKind.String);
+        k.SetValue("Publisher", "FroggyFin", RegistryValueKind.String);
         k.SetValue("InstallLocation", InstallDir, RegistryValueKind.String);
         k.SetValue("DisplayIcon", ExePath + ",0", RegistryValueKind.String);
         k.SetValue("UninstallString", uninstall, RegistryValueKind.String);
@@ -179,7 +181,7 @@ internal sealed class InstallForm : Form
 {
     public InstallForm()
     {
-        Text = "FrogFin Setup";
+        Text = "FroggyFin Setup";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;
@@ -190,7 +192,7 @@ internal sealed class InstallForm : Form
 
         var title = new Label
         {
-            Text = "Install FrogFin?",
+            Text = "Install FroggyFin?",
             AutoSize = true,
             Font = new Font("Segoe UI", 15, FontStyle.Bold),
             Left = 28, Top = 24,
@@ -198,9 +200,9 @@ internal sealed class InstallForm : Form
         };
         var body = new Label
         {
-            Text = "FrogFin is running from this folder. Install it for your Windows account to add:\r\n\r\n" +
-                   "  \u2022  FrogFin to the Start Menu and Desktop\r\n" +
-                   "  \u2022  FrogFin to Settings > Apps (Add or Remove Programs)\r\n\r\n" +
+            Text = "FroggyFin is running from this folder. Install it for your Windows account to add:\r\n\r\n" +
+                   "  \u2022  FroggyFin to the Start Menu and Desktop\r\n" +
+                   "  \u2022  FroggyFin to Settings > Apps (Add or Remove Programs)\r\n\r\n" +
                    "Installs to:\r\n  " + Installer.InstallDir + "\r\n" +
                    "No administrator rights needed. Your saved server and sign-in carry over.",
             AutoSize = false, Width = 464, Height = 150,

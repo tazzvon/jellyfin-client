@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy the FrogFin web UI into the desktop app's assets/ folder and rewrite /TazzfinWeb/ paths to /.
+"""Copy the FroggyFin web UI into the desktop app's assets/ folder and rewrite /TazzfinWeb/ paths to /.
 
 Source: web/ next to this project (the web UI lives in the repo so a clone builds standalone).
 If web/ is missing, falls back to a sibling Tazzfin web plugin checkout (development layout).

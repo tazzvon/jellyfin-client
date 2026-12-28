@@ -1,6 +1,6 @@
 {
-  "name": "FrogFin Web",
-  "short_name": "FrogFin",
+  "name": "FroggyFin Web",
+  "short_name": "FroggyFin",
   "start_url": "/TazzfinWeb/",
   "scope": "/TazzfinWeb/",
   "display": "standalone",
