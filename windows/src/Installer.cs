@@ -90,13 +90,13 @@ internal static class Installer
 
     private static void KillOtherInstances()
     {
-        foreach (var p in Process.GetProcessesByName("FrogFin"))
+        foreach (var p in Process.GetProcessesByName("FrogFin").Concat(Process.GetProcessesByName("FroggyFin")))
         {
             if (p.Id == Environment.ProcessId) continue;
             try { p.CloseMainWindow(); } catch { }
         }
         Thread.Sleep(600);
-        foreach (var p in Process.GetProcessesByName("FrogFin"))
+        foreach (var p in Process.GetProcessesByName("FrogFin").Concat(Process.GetProcessesByName("FroggyFin")))
         {
             if (p.Id == Environment.ProcessId) continue;
             try { if (!p.WaitForExit(1200)) p.Kill(); } catch { }

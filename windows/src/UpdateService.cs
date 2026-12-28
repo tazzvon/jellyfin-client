@@ -84,11 +84,20 @@ internal static class UpdateService
             long size = 0;
             if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             {
-                foreach (var a in assets.EnumerateArray())
+                JsonElement? pick = null;
+                foreach (var prefix in new[] { "FroggyFin-PC-", "FrogFin-PC-" })
                 {
-                    var an = a.TryGetProperty("name", out var anEl) ? anEl.GetString() ?? string.Empty : string.Empty;
-                    if (!an.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || !an.StartsWith("FrogFin-PC-", StringComparison.OrdinalIgnoreCase)) continue;
-                    assetName = an;
+                    foreach (var a in assets.EnumerateArray())
+                    {
+                        var an = a.TryGetProperty("name", out var anEl) ? anEl.GetString() ?? string.Empty : string.Empty;
+                        if (an.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && an.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { pick = a; break; }
+                    }
+                    if (pick.HasValue) break;
+                }
+                if (pick.HasValue)
+                {
+                    var a = pick.Value;
+                    assetName = a.TryGetProperty("name", out var anEl) ? anEl.GetString() ?? string.Empty : string.Empty;
                     assetUrl = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() ?? string.Empty : string.Empty;
                     size = a.TryGetProperty("size", out var sz) && sz.TryGetInt64(out var s) ? s : 0;
                     if (a.TryGetProperty("digest", out var dg))
@@ -96,7 +105,6 @@ internal static class UpdateService
                         var dv = dg.GetString() ?? string.Empty;
                         if (dv.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)) sha = dv.Substring(7);
                     }
-                    break;
                 }
                 if (sha.Length == 0)
                 {
@@ -186,24 +194,55 @@ internal static class UpdateService
         var stage = Path.Combine(baseDir, "stage");
         Directory.CreateDirectory(stage);
         ZipFile.ExtractToDirectory(zipPath, stage, true);
-        if (!File.Exists(Path.Combine(stage, "FrogFin.exe")))
+        var stagedNew = File.Exists(Path.Combine(stage, "FroggyFin.exe"));
+        var stagedOld = File.Exists(Path.Combine(stage, "FrogFin.exe"));
+        if (!stagedNew && !stagedOld)
             throw new InvalidOperationException("The update package is not a FroggyFin build.");
-        var installDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
-        var exePath = Path.Combine(installDir, "FrogFin.exe");
+        var newExe = stagedNew ? "FroggyFin.exe" : "FrogFin.exe";
+        var oldInstallDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
+        var migrate = stagedNew ? 1 : 0;
+        var installDir = migrate == 1
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FroggyFin")
+            : oldInstallDir;
+        var exePath = Path.Combine(installDir, newExe);
+        var ver = info.Latest.TrimStart('v', 'V');
         var script = Path.Combine(baseDir, "apply.ps1");
         File.WriteAllText(script,
-            "param([int]$WaitPid,[string]$Stage,[string]$Dest,[string]$Exe)\r\n" +
+            "param([int]$WaitPid,[string]$Stage,[string]$Dest,[string]$Exe,[string]$OldDest,[int]$Migrate,[string]$Ver)\r\n" +
             "try { Wait-Process -Id $WaitPid -Timeout 60 -ErrorAction SilentlyContinue } catch {}\r\n" +
             "Start-Sleep -Milliseconds 700\r\n" +
             "$rc = Join-Path $env:SystemRoot 'System32\\robocopy.exe'\r\n" +
             "& $rc $Stage $Dest /MIR /NFL /NDL /NJH /NJS /NP | Out-Null\r\n" +
+            "if ($Migrate -eq 1) {\r\n" +
+            "  $local = $env:LOCALAPPDATA\r\n" +
+            "  $od = Join-Path $local 'FrogFin'; $nd = Join-Path $local 'FroggyFin'\r\n" +
+            "  if ((Test-Path $od) -and (-not (Test-Path $nd))) { try { Move-Item $od $nd -Force } catch {} }\r\n" +
+            "  if ($OldDest -and ($OldDest -ne $Dest) -and (Test-Path $OldDest)) { try { Remove-Item $OldDest -Recurse -Force } catch {} }\r\n" +
+            "  $ws = New-Object -ComObject WScript.Shell\r\n" +
+            "  foreach ($d in @((Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'), [Environment]::GetFolderPath('Desktop'))) {\r\n" +
+            "    try { Remove-Item (Join-Path $d 'FrogFin.lnk') -Force -ErrorAction SilentlyContinue } catch {}\r\n" +
+            "    try { $l = $ws.CreateShortcut((Join-Path $d 'FroggyFin.lnk')); $l.TargetPath = $Exe; $l.WorkingDirectory = $Dest; $l.IconLocation = ($Exe + ',0'); $l.Description = 'FroggyFin'; $l.Save() } catch {}\r\n" +
+            "  }\r\n" +
+            "  $k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FroggyFin'\r\n" +
+            "  try { Remove-Item 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FrogFin' -Recurse -Force -ErrorAction SilentlyContinue } catch {}\r\n" +
+            "  New-Item $k -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name DisplayName -Value 'FroggyFin' -PropertyType String -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name DisplayVersion -Value $Ver -PropertyType String -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name Publisher -Value 'FroggyFin' -PropertyType String -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name InstallLocation -Value $Dest -PropertyType String -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name DisplayIcon -Value $Exe -PropertyType String -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name UninstallString -Value ('\"' + $Exe + '\" --uninstall') -PropertyType String -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name NoModify -Value 1 -PropertyType DWord -Force | Out-Null\r\n" +
+            "  New-ItemProperty -Path $k -Name NoRepair -Value 1 -PropertyType DWord -Force | Out-Null\r\n" +
+            "}\r\n" +
             "Start-Process -FilePath $Exe -WorkingDirectory $Dest\r\n" +
             "try { Remove-Item (Split-Path $Stage -Parent) -Recurse -Force -ErrorAction SilentlyContinue } catch {}\r\n");
         progress("apply", 0);
         var psi = new System.Diagnostics.ProcessStartInfo(
             "powershell.exe",
             "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + "\" -WaitPid " + Environment.ProcessId +
-            " -Stage \"" + stage + "\" -Dest \"" + installDir + "\" -Exe \"" + exePath + "\"")
+            " -Stage \"" + stage + "\" -Dest \"" + installDir + "\" -Exe \"" + exePath + "\" -OldDest \"" + oldInstallDir + "\" -Migrate " + migrate +
+            " -Ver \"" + ver + "\"")
         {
             UseShellExecute = false,
             CreateNoWindow = true,

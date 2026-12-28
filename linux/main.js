@@ -17,6 +17,14 @@ const FLAVOR = (() => {
 })();
 
 app.setName('FrogFin');
+try {
+  const cfgRoot = app.getPath('appData');
+  const oldData = path.join(cfgRoot, 'FrogFin');
+  const newData = path.join(cfgRoot, 'FroggyFin');
+  if (!fs.existsSync(newData) && fs.existsSync(oldData)) {
+    fs.cpSync(oldData, newData, { recursive: true });
+  }
+} catch (e) {}
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Deliberately not "secure": a secure origin would block plain-HTTP Jellyfin servers.
 // The UI itself requires confirmation before using HTTP.
@@ -74,12 +82,15 @@ async function ghLatest() {
 
 function pickAsset(rel) {
   const assets = Array.isArray(rel.assets) ? rel.assets : [];
+  const find = (re) => assets.find((a) => re.test(String(a.name || ''))) || null;
   if (FLAVOR === 'arch') {
-    return assets.find((a) => /^frogfin-.+-any\.pkg\.tar\.zst$/i.test(String(a.name || '')))
-      || assets.find((a) => /^frogfin-.+-source\.tar\.gz$/i.test(String(a.name || '')))
+    return find(/^froggyfin-.+-any\.pkg\.tar\.zst$/i)
+      || find(/^frogfin-.+-any\.pkg\.tar\.zst$/i)
+      || find(/^froggyfin-.+-source\.tar\.gz$/i)
+      || find(/^frogfin-.+-source\.tar\.gz$/i)
       || null;
   }
-  return assets.find((a) => /^frogfin_.+_amd64\.deb$/i.test(String(a.name || ''))) || null;
+  return find(/^froggyfin_.+_amd64\.deb$/i) || find(/^frogfin_.+_amd64\.deb$/i) || null;
 }
 
 async function doUpdateCheck() {
@@ -221,9 +232,15 @@ async function doUpdateInstall() {
       sendMsg({ type: 'updateProgress', phase: 'install' });
       const args = hasApt ? ['install', '-y', file] : ['-i', file];
       await elevate(hasApt ? 'apt-get' : 'dpkg', args);
+      if (/^froggyfin_/i.test(asset.name || '')) {
+        try { await elevate('apt-get', ['remove', '-y', 'frogfin']); } catch (e) {}
+      }
     } else if (/\.pkg\.tar\.zst$/i.test(asset.name || '')) {
       sendMsg({ type: 'updateProgress', phase: 'install' });
       await elevate('pacman', ['-U', '--noconfirm', file]);
+      if (/^froggyfin-/i.test(asset.name || '')) {
+        try { await elevate('pacman', ['-R', '--noconfirm', 'frogfin']); } catch (e) {}
+      }
     } else {
       const dir = path.join(tmp, 'src');
       fs.mkdirSync(dir, { recursive: true });
