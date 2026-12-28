@@ -126,6 +126,29 @@ async function downloadAsset(asset, dest) {
   return hash.digest('hex');
 }
 
+function findSetuidPkexec() {
+  for (const p of ['/usr/bin/pkexec', '/bin/pkexec']) {
+    try {
+      const st = fs.statSync(p);
+      if (st.uid === 0 && (st.mode & 0o4000) !== 0) return p;
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function elevate(cmd, args) {
+  const pk = findSetuidPkexec();
+  if (pk) {
+    try { await runCmd(pk, [cmd, ...args]); return; } catch (e) {
+      if (!/setuid|not authorized|dismissed|No such file|not found/i.test(String(e && e.message || e))) throw e;
+    }
+  }
+  try { await runCmd('sudo', ['-n', 'true']); } catch (e) {
+    throw new Error('Could not elevate to install the package: pkexec is not setuid on this system and passwordless sudo is not available. Run this in a terminal instead: sudo ' + cmd + ' ' + args.join(' '));
+  }
+  await runCmd('sudo', ['-n', cmd, ...args]);
+}
+
 async function doUpdateInstall() {
   try {
     if (!updateInfo || !updateInfo.asset) throw new Error('Check for updates first.');
@@ -145,7 +168,7 @@ async function doUpdateInstall() {
       const hasApt = fs.existsSync('/usr/bin/apt-get');
       sendMsg({ type: 'updateProgress', phase: 'install' });
       const args = hasApt ? ['install', '-y', file] : ['-i', file];
-      await runCmd('pkexec', [hasApt ? 'apt-get' : 'dpkg', ...args]);
+      await elevate(hasApt ? 'apt-get' : 'dpkg', args);
     } else {
       const dir = path.join(tmp, 'src');
       fs.mkdirSync(dir, { recursive: true });
@@ -157,7 +180,7 @@ async function doUpdateInstall() {
       const pkg = fs.readdirSync(archDir).find((n) => n.endsWith('.pkg.tar.zst'));
       if (!pkg) throw new Error('makepkg did not produce a package.');
       sendMsg({ type: 'updateProgress', phase: 'install' });
-      await runCmd('pkexec', ['pacman', '-U', '--noconfirm', path.join(archDir, pkg)]);
+      await elevate('pacman', ['-U', '--noconfirm', path.join(archDir, pkg)]);
     }
     sendMsg({ type: 'updateRestart' });
     setTimeout(() => { app.relaunch(); app.exit(0); }, 1200);
