@@ -81,10 +81,12 @@ internal sealed class NativePlayer : IDisposable
         _pipeName = "frogfin-mpv-" + Environment.ProcessId + "-" + DateTime.UtcNow.Ticks;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
+        var logPath = Path.Combine(Path.GetTempPath(), "froggyfin-mpv.log");
         var args = new List<string>
         {
-            "--no-terminal", "--force-window=yes", "--fullscreen", "--osc=yes", "--keep-open=no",
+            "--force-window=yes", "--fullscreen", "--osc=yes", "--keep-open=no",
             "--input-ipc-server=" + @"\\.\pipe\" + _pipeName,
+            "--log-file=" + logPath,
         };
         void AddOpt(string name, string? val)
         {
@@ -134,8 +136,23 @@ internal sealed class NativePlayer : IDisposable
             else
             {
                 string tail; lock (this) tail = _stderr.Trim();
-                var last = tail.Length > 0 ? " - " + tail.Split('\n')[^1] : "";
-                SendEv("error", "mpv exited " + code + last);
+                var last = tail.Length > 0 ? tail.Split('\n').LastOrDefault(l => l.Trim().Length > 0) ?? "" : "";
+                if (string.IsNullOrWhiteSpace(last))
+                {
+                    try
+                    {
+                        var lg = Path.Combine(Path.GetTempPath(), "froggyfin-mpv.log");
+                        if (File.Exists(lg))
+                        {
+                            var ll = File.ReadAllLines(lg);
+                            last = ll.LastOrDefault(l => l.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 || l.IndexOf("failed", StringComparison.OrdinalIgnoreCase) >= 0) ?? ll.LastOrDefault(l => l.Trim().Length > 0) ?? "";
+                        }
+                    }
+                    catch { }
+                }
+                last = (last ?? "").Trim();
+                if (last.Length > 180) last = last.Substring(last.Length - 180);
+                SendEv("error", "mpv exited " + code + (last.Length > 0 ? " - " + last : ""));
             }
         }
     }
