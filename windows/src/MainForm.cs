@@ -13,7 +13,7 @@ internal sealed class MainForm : Form
     private const string LocalOrigin = "http://tazzfin.local/";
     private readonly string _server;
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
-    private readonly string _webDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrogFin", "web");
+    private readonly string _webDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FroggyFin", "web");
     private NativePlayer? _native;
 
     public MainForm(string server)
@@ -82,7 +82,7 @@ internal sealed class MainForm : Form
                 return;
             }
             ExtractAssets();
-            var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrogFin", "webview2");
+            var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FroggyFin", "webview2");
             var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
             await _web.EnsureCoreWebView2Async(env);
             var core = _web.CoreWebView2;

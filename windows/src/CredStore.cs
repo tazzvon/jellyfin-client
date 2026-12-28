@@ -6,7 +6,7 @@ namespace Tazzfin;
 
 internal static class CredStore
 {
-    private static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrogFin");
+    private static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FroggyFin");
     private static string AuthPath => Path.Combine(Dir, "auth.dat");
     private static string DevicePath => Path.Combine(Dir, "device.dat");
 

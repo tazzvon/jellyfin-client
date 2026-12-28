@@ -2,8 +2,8 @@
 Type=Application
 Name=FroggyFin
 Comment=Jellyfin client
-Exec=frogfin
-Icon=frogfin
+Exec=froggyfin
+Icon=froggyfin
 Terminal=false
 Categories=AudioVideo;Video;Player;
-StartupWMClass=FrogFin
+StartupWMClass=FroggyFin

@@ -3,7 +3,7 @@
 import pathlib, subprocess, shutil, sys, zipfile, os
 
 BASE = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "0.1.50"
+VERSION = "0.1.51"
 subprocess.run([sys.executable, str(BASE / "tools" / "prepare_assets.py")], check=True)
 dotnet = os.environ.get("DOTNET") or shutil.which("dotnet")
 if not dotnet:
@@ -18,7 +18,7 @@ cmd = [dotnet, "publish", str(BASE / "src" / "Tazzfin.csproj"), "-c", "Release",
 print(" ".join(cmd)); subprocess.run(cmd, check=True)
 for x in out.glob("*.xml"):
     x.unlink()
-exe = out / "FrogFin.exe"
+exe = out / "FroggyFin.exe"
 print("exe", exe, exe.stat().st_size if exe.exists() else "MISSING")
 if not exe.exists(): sys.exit(1)
 mpv_src = BASE / "runtime" / "mpv"
@@ -28,7 +28,7 @@ for f in ["install.cmd", "install.ps1", "uninstall.cmd", "uninstall.ps1", "READM
     src = BASE / "release" / f
     if src.exists(): shutil.copy2(src, out / f)
 # release zip
-zpath = BASE / "dist" / f"FrogFin-PC-{VERSION}.zip"
+zpath = BASE / "dist" / f"FroggyFin-PC-{VERSION}.zip"
 zpath.parent.mkdir(exist_ok=True)
 with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
     for p in sorted(out.rglob("*")):

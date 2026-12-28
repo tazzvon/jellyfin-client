@@ -1,4 +1,4 @@
-FroggyFin Desktop 0.1.50 (Windows x64 — portable folder)
+FroggyFin Desktop 0.1.51 (Windows x64 — portable folder)
 =====================================================
 Note: This build is unsigned. Windows SmartScreen/antivirus may warn about
 an unknown publisher. That is expected for unsigned binaries; verify the
@@ -9,14 +9,14 @@ Requirements: Windows 10/11 x64, Microsoft Edge WebView2 Runtime
 Runtime from https://developer.microsoft.com/microsoft-edge/webview2/).
 
 Install:
-  Extract this zip and run FrogFin.exe. FroggyFin offers to install itself for
+  Extract this zip and run FroggyFin.exe. FroggyFin offers to install itself for
   your Windows account: it copies itself to %LOCALAPPDATA%\Programs\FroggyFin,
   creates Start Menu and Desktop shortcuts, and adds FroggyFin to Settings >
   Apps (Add or Remove Programs) with a working uninstaller. No administrator
   rights are required. Existing saved sign-in data is carried over, and old
   Tazzfin shortcuts/folders are cleaned up.
   Choose "Run without installing" to use it straight from this folder, or run
-  install.cmd / install.ps1 (or FrogFin.exe --portable) for a scripted install
+  install.cmd / install.ps1 (or FroggyFin.exe --portable) for a scripted install
   or to skip the prompt.
 
 First run:
@@ -25,7 +25,7 @@ First run:
   rejected; certificate verification is never disabled.
 
 Security:
-  The FroggyFin UI and assets are bundled inside FrogFin.exe; no Tazzfin-Web
+  The FroggyFin UI and assets are bundled inside FroggyFin.exe; no Tazzfin-Web
   plugin is required on the server. The Jellyfin access token and device
   ID are encrypted with Windows DPAPI (CurrentUser) under
   %LOCALAPPDATA%\FroggyFin and are removed on sign-out/uninstall.
@@ -36,7 +36,7 @@ Optional server plugins:
   are detected automatically when installed on the server.
 
 Reset:
-  Run: FrogFin.exe --reset   (clears saved server + encrypted credentials).
+  Run: FroggyFin.exe --reset   (clears saved server + encrypted credentials).
 
 Uninstall:
   Use Settings -> Apps -> FroggyFin -> Uninstall, or run uninstall.cmd.

@@ -12,12 +12,14 @@ def val(key):
         if line.startswith(key + '='):
             return line.split('=', 1)[1].strip().strip("'\"")
     return ''
-pkgname = val('pkgname') or 'frogfin'
+pkgname = val('pkgname') or 'froggyfin'
 pkgver = val('pkgver')
 pkgrel = val('pkgrel') or '1'
 pkgdesc = val('pkgdesc')
 url = val('url')
 license_ = val('license').strip('()').replace("'", '')
+replaces_ = val('replaces').strip('()').replace("'", '').split()
+conflicts_ = val('conflicts').strip('()').replace("'", '').split()
 
 out_dir = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else REPO / 'dist')
 out_dir.mkdir(parents=True, exist_ok=True)
@@ -32,12 +34,12 @@ subprocess.run([sys.executable, str(REPO / 'packaging' / 'prepare_web.py'), str(
 for p in (app / 'web').rglob('*'):
     p.chmod(0o755 if p.is_dir() else 0o644)
 (root / 'usr' / 'bin').mkdir(parents=True, exist_ok=True)
-shutil.copy2(HERE / 'frogfin', root / 'usr' / 'bin' / 'frogfin')
-os.chmod(root / 'usr' / 'bin' / 'frogfin', 0o755)
+shutil.copy2(HERE / 'froggyfin', root / 'usr' / 'bin' / 'froggyfin')
+os.chmod(root / 'usr' / 'bin' / 'froggyfin', 0o755)
 (root / 'usr' / 'share' / 'applications').mkdir(parents=True, exist_ok=True)
-shutil.copy2(HERE / 'frogfin.desktop', root / 'usr' / 'share' / 'applications' / 'frogfin.desktop')
+shutil.copy2(HERE / 'froggyfin.desktop', root / 'usr' / 'share' / 'applications' / 'froggyfin.desktop')
 (root / 'usr' / 'share' / 'icons' / 'hicolor' / '512x512' / 'apps').mkdir(parents=True, exist_ok=True)
-shutil.copy2(REPO / 'web' / 'www' / 'icon-512.png', root / 'usr' / 'share' / 'icons' / 'hicolor' / '512x512' / 'apps' / 'frogfin.png')
+shutil.copy2(REPO / 'web' / 'www' / 'icon-512.png', root / 'usr' / 'share' / 'icons' / 'hicolor' / '512x512' / 'apps' / 'froggyfin.png')
 (root / 'usr' / 'share' / 'licenses' / pkgname).mkdir(parents=True, exist_ok=True)
 shutil.copy2(REPO / 'LICENSE', root / 'usr' / 'share' / 'licenses' / pkgname / 'LICENSE')
 (app / 'flavor').write_text('arch\n', encoding='utf-8')
@@ -56,7 +58,7 @@ depend = electron
 depend = mpv
 optdepend = gnome-keyring: saved sign-in
 optdepend = kwallet: saved sign-in on KDE
-"""
+""" + ''.join(f'replaces = {r}\n' for r in replaces_) + ''.join(f'conflict = {c}\n' for c in conflicts_)
 (stage / '.PKGINFO').write_text(pkginfo, encoding='utf-8')
 name = f"{pkgname}-{pkgver}-{pkgrel}-any.pkg.tar.zst"
 pk = out_dir / name

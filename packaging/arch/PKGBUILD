@@ -1,14 +1,16 @@
 # Maintainer: tazzvon <noreply@github.com>
 # Build from a checkout of https://github.com/tazzvon/jellyfin-client:
 #   cd packaging/arch && makepkg -si
-pkgname=frogfin
-pkgver=0.1.50
+pkgname=froggyfin
+pkgver=0.1.51
 pkgrel=1
 pkgdesc='Jellyfin desktop client'
 arch=('any')
 url='https://github.com/tazzvon/jellyfin-client'
 license=('GPL-2.0-only')
 depends=('electron' 'mpv')
+replaces=('frogfin')
+conflicts=('frogfin')
 optdepends=('gnome-keyring: saved sign-in' 'kwallet: saved sign-in on KDE')
 source=()
 sha256sums=()
@@ -25,9 +27,9 @@ package() {
   python3 "$_repo/packaging/prepare_web.py" "$_repo/web" "$app/web"
   find "$app/web" -type d -exec chmod 755 {} +
   find "$app/web" -type f -exec chmod 644 {} +
-  install -Dm755 "$startdir/frogfin" "$pkgdir/usr/bin/frogfin"
-  install -Dm644 "$startdir/frogfin.desktop" "$pkgdir/usr/share/applications/frogfin.desktop"
-  install -Dm644 "$_repo/web/www/icon-512.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/frogfin.png"
+  install -Dm755 "$startdir/froggyfin" "$pkgdir/usr/bin/froggyfin"
+  install -Dm644 "$startdir/froggyfin.desktop" "$pkgdir/usr/share/applications/froggyfin.desktop"
+  install -Dm644 "$_repo/web/www/icon-512.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/froggyfin.png"
   install -Dm644 "$_repo/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   printf 'arch' > "$app/flavor"
   chmod 644 "$app/flavor"

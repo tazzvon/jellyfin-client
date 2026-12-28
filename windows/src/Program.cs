@@ -11,9 +11,12 @@ internal static class Program
         try
         {
             var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var oldDir = Path.Combine(root, "Tazzfin");
-            var newDir = Path.Combine(root, "FrogFin");
-            if (Directory.Exists(oldDir) && !Directory.Exists(newDir)) Directory.Move(oldDir, newDir);
+            var newDir = Path.Combine(root, "FroggyFin");
+            foreach (var legacy in new[] { "Tazzfin", "FrogFin" })
+            {
+                var oldDir = Path.Combine(root, legacy);
+                if (Directory.Exists(oldDir) && !Directory.Exists(newDir)) Directory.Move(oldDir, newDir);
+            }
         }
         catch { }
     }
@@ -54,7 +57,7 @@ internal static class Program
         }
         catch (Exception)
         {
-            MessageBox.Show("FroggyFin could not start. Try running FrogFin.exe --reset and signing in again. No data was sent anywhere.", "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show("FroggyFin could not start. Try running FroggyFin.exe --reset and signing in again. No data was sent anywhere.", "FroggyFin", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

@@ -16,7 +16,7 @@ const FLAVOR = (() => {
   try { return fs.readFileSync(path.join(__dirname, 'flavor'), 'utf8').trim(); } catch { return ''; }
 })();
 
-app.setName('FrogFin');
+app.setName('FroggyFin');
 try {
   const cfgRoot = app.getPath('appData');
   const oldData = path.join(cfgRoot, 'FrogFin');

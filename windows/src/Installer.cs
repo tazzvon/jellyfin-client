@@ -9,8 +9,8 @@ namespace Tazzfin;
 /// <summary>Per-user install / uninstall support so running FrogFin.exe directly installs it properly.</summary>
 internal static class Installer
 {
-    public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FrogFin");
-    private static string ExePath => Path.Combine(InstallDir, "FrogFin.exe");
+    public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "FroggyFin");
+    private static string ExePath => Path.Combine(InstallDir, "FroggyFin.exe");
     private static string SourceDir => AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     public static bool IsInInstallDir => string.Equals(Path.GetFullPath(SourceDir), Path.GetFullPath(InstallDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
     public static string Version => (Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 1)).ToString(3);
@@ -66,10 +66,11 @@ internal static class Installer
         RemoveShortcuts("FroggyFin.lnk");
         RemoveShortcuts("FrogFin.lnk");
         RemoveShortcuts("Tazzfin.lnk");
+        try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FroggyFin", false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FrogFin", false); } catch { }
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Tazzfin", false); } catch { }
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        try { if (Directory.Exists(Path.Combine(local, "FrogFin"))) Directory.Delete(Path.Combine(local, "FrogFin"), true); } catch { }
+        try { if (Directory.Exists(Path.Combine(local, "FroggyFin"))) Directory.Delete(Path.Combine(local, "FroggyFin"), true); } catch { }
         try
         {
             var dir = InstallDir;
@@ -144,7 +145,7 @@ internal static class Installer
         long kb = 0;
         try { foreach (var f in Directory.GetFiles(InstallDir, "*", SearchOption.AllDirectories)) kb += new FileInfo(f).Length / 1024; } catch { }
         var uninstall = "\"" + ExePath + "\" --uninstall";
-        using var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FrogFin");
+        using var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FroggyFin");
         if (k == null) return;
         k.SetValue("DisplayName", "FroggyFin", RegistryValueKind.String);
         k.SetValue("DisplayVersion", Version, RegistryValueKind.String);
@@ -169,7 +170,11 @@ internal static class Installer
         try
         {
             var oldData = Path.Combine(local, "Tazzfin");
-            var newData = Path.Combine(local, "FrogFin");
+            var newData = Path.Combine(local, "FroggyFin");
+            foreach (var legacy in new[] { "Tazzfin", "FrogFin" })
+            {
+                try { var od = Path.Combine(local, legacy); if (Directory.Exists(od) && !Directory.Exists(newData)) Directory.Move(od, newData); } catch { }
+            }
             if (Directory.Exists(oldData) && !Directory.Exists(newData)) Directory.Move(oldData, newData);
         }
         catch { }

@@ -20,7 +20,7 @@ ZIP="$WORK/electron.zip"
 URL="https://github.com/electron/electron/releases/download/v${ELECTRON_VERSION}/electron-v${ELECTRON_VERSION}-linux-x64.zip"
 echo "==> downloading $URL"
 curl -fsSL -o "$ZIP" "$URL"
-APP="$WORK/pkg/opt/frogfin"
+APP="$WORK/pkg/opt/froggyfin"
 mkdir -p "$APP"
 python3 - "$ZIP" "$APP" <<'PY'
 import os, sys, zipfile
@@ -36,8 +36,8 @@ for name in os.listdir(base):
         os.chmod(os.path.join(base, name), 0o644)
 PY
 rm -f "$APP/resources/default_app.asar" "$APP/LICENSE" "$APP/version" 2>/dev/null || true
-mv "$APP/electron" "$APP/frogfin"
-chmod 755 "$APP/frogfin"
+mv "$APP/electron" "$APP/froggyfin"
+chmod 755 "$APP/froggyfin"
 chmod 4755 "$APP/chrome-sandbox" 2>/dev/null || true
 cp "$REPO/LICENSE" "$APP/LICENSE"
 
@@ -55,13 +55,13 @@ find "$APPRES/web" -type f -exec chmod 644 {} +
 PKG="$WORK/pkg"
 mkdir -p "$PKG/usr/bin" "$PKG/usr/share/applications" "$PKG/usr/share/icons/hicolor/512x512/apps"
 chmod 755 "$PKG/usr/bin"
-cat > "$PKG/usr/bin/frogfin" <<'LAUNCH'
+cat > "$PKG/usr/bin/froggyfin" <<'LAUNCH'
 #!/bin/sh
-exec /opt/frogfin/frogfin "$@"
+exec /opt/froggyfin/froggyfin "$@"
 LAUNCH
-chmod 755 "$PKG/usr/bin/frogfin"
-install -m 644 "$HERE/frogfin.desktop" "$PKG/usr/share/applications/frogfin.desktop"
-install -m 644 "$REPO/web/www/icon-512.png" "$PKG/usr/share/icons/hicolor/512x512/apps/frogfin.png"
+chmod 755 "$PKG/usr/bin/froggyfin"
+install -m 644 "$HERE/froggyfin.desktop" "$PKG/usr/share/applications/froggyfin.desktop"
+install -m 644 "$REPO/web/www/icon-512.png" "$PKG/usr/share/icons/hicolor/512x512/apps/froggyfin.png"
 
 # 4. DEBIAN/control
 CTL="$PKG/DEBIAN"
@@ -74,7 +74,7 @@ find "$PKG" -type d -exec chmod 755 {} +
 
 # 5. Package
 mkdir -p "$OUT"
-DEB="$OUT/frogfin_${VERSION}_amd64.deb"
+DEB="$OUT/froggyfin_${VERSION}_amd64.deb"
 dpkg-deb --root-owner-group --build "$PKG" "$DEB" >/dev/null
 echo "==> $DEB"
 ls -l "$DEB"
