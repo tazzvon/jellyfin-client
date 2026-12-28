@@ -146,12 +146,31 @@ const NAT={ok:false,supported:false,active:false,pos:0,duration:0,paused:false,s
 })();
 function natSend(cmd,extra){const host=window.chrome&&window.chrome.webview;if(host&&NAT.active)try{host.postMessage(Object.assign({type:'nativeCmd',cmd},extra||{}))}catch{}}
 function nativeEnded(ev){ if(!now){stop();return} if(now.live){recoverLive();return} if(now.next&&!now.nextDismissed&&ev==='eof'){clearUpCount();const nid=now.next.Id;stop();play(nid)}else stop() }
+function codecProfile(maxBr){
+  const v=document.createElement('video');
+  const can=t=>{try{return !!v.canPlayType(t)}catch(e){return false}};
+  const vid=['h264'],aud=['aac','mp3'],cont=['mp4','m4v'];
+  if(can('video/mp4; codecs="hvc1"')||can('video/mp4; codecs="hev1"'))vid.push('hevc');
+  if(can('video/mp4; codecs="av01.0.05M.08"'))vid.push('av1');
+  if(can('video/webm; codecs="vp9"')){vid.push('vp9');cont.push('webm')}
+  if(can('audio/mp4; codecs="ac-3"'))aud.push('ac3');
+  if(can('audio/mp4; codecs="ec-3"'))aud.push('eac3');
+  if(can('audio/mp4; codecs="flac"'))aud.push('flac');
+  if(can('audio/webm; codecs="opus"')||can('audio/mp4; codecs="opus"'))aud.push('opus');
+  cont.push('ts','m2ts');
+  return {MaxStreamingBitrate:maxBr,DirectPlayProfiles:[{Type:'Video',Container:cont.join(','),VideoCodec:vid.join(','),AudioCodec:aud.join(',')}],TranscodingProfiles:[{Type:'Video',Container:'ts',VideoCodec:'h264',AudioCodec:'aac',Protocol:'hls',Context:'Streaming',MaxAudioChannels:'2',BreakOnNonKeyFrames:true}]};
+}
+function startMedia(resume){
+  if(NAT.active)return;
+  const kick=()=>{ if(NAT.active||!session)return; try{ const p=video.play(); if(p&&p.then)p.catch(e=>{ if(NAT.active||!session)return; if(e&&e.name==='NotAllowedError'){ video.muted=true; const p2=video.play(); if(p2&&p2.then)p2.catch(()=>{ try{tzToast('PLAYBACK PAUSED','Click to play','Autoplay was blocked - click the video to start playback.','ok')}catch(_){} }); try{tzToast('AUTOPLAY BLOCKED','Playing muted','Audio was blocked by autoplay policy - unmute from the player.')}catch(_){} } }); }catch(e){} };
+  if(resume&&video.readyState<1){ video.addEventListener('loadedmetadata',()=>{ try{if(resume)video.currentTime=resume}catch(e){} kick(); },{once:true}); setTimeout(()=>{ if(video.paused)kick(); },1500); } else kick();
+}
 function nativeProfile(base){return Object.assign({},base,{DirectPlayProfiles:[{Type:'Video',Container:'mkv,mp4,m4v,ts,m2ts,webm,mov,avi,mpg,mpeg,flv,wmv,m3u8',VideoCodec:'hevc,h265,h264,av1,vp9,vp8,mpeg2video,mpeg4,vc1,wmv3',AudioCodec:'aac,ac3,eac3,mp3,flac,opus,vorbis,dts,truehd,pcm_s16le,pcm_s24le,pcm_s32le,alac,wma,dca'},{Type:'Audio',Container:'mp3,aac,m4a,flac,opus,ogg,wav',AudioCodec:'mp3,aac,flac,opus,vorbis,pcm_s16le,wavpack'}]})}
 async function play(id,opts={}){
   try{
     playerLoad(true,'Loading…');closeOsdMenu();const x=await api(`/Users/${auth.userId}/Items/${id}?Fields=Trickplay,Chapters,MediaSources`),live=x.Type==='TvChannel',g=x.CurrentProgram;if(live)addRecent({id,name:x.Name,num:x.ChannelNumber});
     const autoBr=autoBitrate();const _pq=pref('quality','auto');const maxBr=opts.maxBitrate||(_pq==='auto'?autoBr:(Number(_pq)*1e6||autoBr));
-    let profile={MaxStreamingBitrate:maxBr,DirectPlayProfiles:[{Type:'Video',Container:'mp4,m4v',VideoCodec:'h264',AudioCodec:'aac,mp3'}],TranscodingProfiles:[{Type:'Video',Container:'ts',VideoCodec:'h264',AudioCodec:'aac',Protocol:'hls',Context:'Streaming',MaxAudioChannels:'2',BreakOnNonKeyFrames:true}]};
+    let profile=codecProfile(maxBr);
     const useNative=!!(NAT.ok&&!opts.noNative);if(useNative)profile=nativeProfile(profile);
     const pb={DeviceProfile:profile};if(opts.audioIndex!=null)pb.AudioStreamIndex=opts.audioIndex;
     const info=await api(`/Items/${id}/PlaybackInfo?UserId=${auth.userId}&IsPlayback=true&AutoOpenLiveStream=true&MaxStreamingBitrate=${maxBr}`,pb);
@@ -193,6 +212,7 @@ async function play(id,opts={}){
       });
       hls.loadSource(url);hls.attachMedia(video)
     }else video.src=url;
+    startMedia(resume);
     if(opts.subIndex!=null){const ss=(m.MediaStreams||[]).find(s=>s.Index===opts.subIndex);if(ss)applySub(ss)}
     setupNext(x);
     api('/Sessions/Playing',session).catch(console.error)

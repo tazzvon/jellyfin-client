@@ -83,7 +83,8 @@ internal sealed class MainForm : Form
             }
             ExtractAssets();
             var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FroggyFin", "webview2");
-            var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
+            var envOpts = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
+            var env = await CoreWebView2Environment.CreateAsync(null, dataDir, envOpts);
             await _web.EnsureCoreWebView2Async(env);
             var core = _web.CoreWebView2;
             core.Settings.AreDevToolsEnabled = false;
