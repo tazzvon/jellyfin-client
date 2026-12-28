@@ -44,7 +44,7 @@ cp "$REPO/LICENSE" "$APP/LICENSE"
 # 2. App payload: shared Linux host + shared web UI
 APPRES="$APP/resources/app"
 mkdir -p "$APPRES"
-install -m 644 "$REPO/linux/main.js" "$REPO/linux/preload.js" "$REPO/linux/host.js" "$REPO/linux/package.json" "$APPRES/"
+install -m 644 "$REPO/linux/main.js" "$REPO/linux/native.js" "$REPO/linux/preload.js" "$REPO/linux/host.js" "$REPO/linux/package.json" "$APPRES/"
 python3 "$REPO/packaging/prepare_web.py" "$REPO/web" "$APPRES/web"
 printf 'deb' > "$APPRES/flavor"
 chmod 644 "$APPRES/flavor"

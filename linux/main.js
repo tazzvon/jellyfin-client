@@ -48,6 +48,8 @@ function hostConfig() {
 
 // ---------------------------------------------------------------- in-app updates (GitHub Releases)
 const sendMsg = (data) => { if (win && !win.isDestroyed()) win.webContents.send('host-message', data); };
+const { NativePlayer } = require('./native');
+const nativePlayer = new NativePlayer((ev) => sendMsg(Object.assign({ type: 'nativeEvent' }, ev)), VERSION);
 let updateInfo = null;
 
 function verCmp(a, b) {
@@ -267,6 +269,15 @@ function onMessage(event, msg) {
     case 'updateInstall':
       doUpdateInstall();
       break;
+    case 'nativeProbe':
+      reply({ type: 'nativeInfo', available: nativePlayer.available(), error: nativePlayer.available() ? null : 'mpv is not installed. Install the mpv package to enable native HEVC playback.' });
+      break;
+    case 'nativePlay':
+      nativePlayer.start({ url: msg.url, title: msg.title, start: msg.start, live: !!msg.live, ord: msg.ord, subUrl: msg.subUrl, headers: msg.headers });
+      break;
+    case 'nativeCmd':
+      nativePlayer.handle(msg.cmd, msg);
+      break;
   }
 }
 
@@ -309,6 +320,7 @@ function createWindow() {
   win.webContents.on('before-input-event', (e, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
+  win.on('closed', () => { nativePlayer.stop(true); });
   win.loadURL(ORIGIN + '/index.html');
 }
 

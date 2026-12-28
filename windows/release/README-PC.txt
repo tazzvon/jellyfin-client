@@ -1,4 +1,4 @@
-FrogFin Desktop 0.1.45 (Windows x64 — portable folder)
+FrogFin Desktop 0.1.46 (Windows x64 — portable folder)
 =====================================================
 Note: This build is unsigned. Windows SmartScreen/antivirus may warn about
 an unknown publisher. That is expected for unsigned binaries; verify the
@@ -40,6 +40,15 @@ Reset:
 
 Uninstall:
   Use Settings -> Apps -> FrogFin -> Uninstall, or run uninstall.cmd.
+
+
+Native playback (mpv):
+  FrogFin plays video through mpv, launched with the mpv\mpv.exe bundled in this folder
+  (GPL-2.0-or-later; see MPV-NOTICE.txt). Playback opens in a fullscreen mpv window with
+  its own on-screen controls (space = pause, arrow keys = seek, q = stop). mpv handles
+  HEVC/H.265, AV1, AC-3/E-AC-3 and other codecs directly, so Jellyfin can direct-play
+  HEVC live channels instead of transcoding. Progress and pause state are reported to
+  Jellyfin from FrogFin while mpv plays.
 
 License: GNU GPL v2 (see LICENSE.txt). FrogFin is an independent clean-room
 project and is not affiliated with Jellyfin or Moonfin.

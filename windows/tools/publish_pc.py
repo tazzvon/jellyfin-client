@@ -3,7 +3,7 @@
 import pathlib, subprocess, shutil, sys, zipfile, os
 
 BASE = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "0.1.45"
+VERSION = "0.1.46"
 subprocess.run([sys.executable, str(BASE / "tools" / "prepare_assets.py")], check=True)
 dotnet = os.environ.get("DOTNET") or shutil.which("dotnet")
 if not dotnet:
@@ -21,7 +21,10 @@ for x in out.glob("*.xml"):
 exe = out / "FrogFin.exe"
 print("exe", exe, exe.stat().st_size if exe.exists() else "MISSING")
 if not exe.exists(): sys.exit(1)
-for f in ["install.cmd", "install.ps1", "uninstall.cmd", "uninstall.ps1", "README-PC.txt", "LICENSE.txt"]:
+mpv_src = BASE / "runtime" / "mpv"
+if mpv_src.exists():
+    shutil.copytree(mpv_src, out / "mpv", dirs_exist_ok=True)
+for f in ["install.cmd", "install.ps1", "uninstall.cmd", "uninstall.ps1", "README-PC.txt", "LICENSE.txt", "MPV-NOTICE.txt"]:
     src = BASE / "release" / f
     if src.exists(): shutil.copy2(src, out / f)
 # release zip

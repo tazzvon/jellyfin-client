@@ -14,6 +14,7 @@ internal sealed class MainForm : Form
     private readonly string _server;
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
     private readonly string _webDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrogFin", "web");
+    private NativePlayer? _native;
 
     public MainForm(string server)
     {
@@ -139,6 +140,8 @@ internal sealed class MainForm : Form
                          "window.__tzHostVersion=" + JsonSerializer.Serialize(UpdateService.CurrentVersion) + ";" +
                          "window.__tzHostUpdate=" + (UpdateService.Configured ? "true" : "false") + ";";
             await core.AddScriptToExecuteOnDocumentCreatedAsync(inject);
+            _native = new NativePlayer(p => Post(core, p), UpdateService.CurrentVersion);
+            FormClosed += (_, _) => { try { _native?.Dispose(); } catch { } };
 
             core.NavigationStarting += (_, e) =>
             {
@@ -166,6 +169,18 @@ internal sealed class MainForm : Form
                         var s = srvEl.GetString();
                         if (!string.IsNullOrWhiteSpace(s) && (s.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || s.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
                             Settings.Server = s;
+                    }
+                    else if (type == "nativeProbe")
+                    {
+                        Post(core, new { type = "nativeInfo", available = _native?.Available ?? false, error = (_native?.Available ?? false) ? null : "mpv.exe is missing from the FrogFin folder" });
+                    }
+                    else if (type == "nativePlay" && _native != null)
+                    {
+                        _native.Start(doc.RootElement);
+                    }
+                    else if (type == "nativeCmd" && _native != null && doc.RootElement.TryGetProperty("cmd", out var nc))
+                    {
+                        _native.Command(nc.GetString() ?? "", doc.RootElement);
                     }
                     else if (type == "updateCheck")
                     {

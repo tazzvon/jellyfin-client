@@ -83,8 +83,8 @@ async function recoverLive(){
 }
 const hms=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t/60)%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(t%60).padStart(2,'0')};
 function osdBtn(x,src,label,fn){const b=el('button'),i=el('img');i.src=src;i.alt=label;b.title=label;b.style.left=x+'px';b.append(i);b.onclick=()=>{fn(i);wake()};$('#btns').append(b);return i}
-const seek=d=>{video.currentTime=Math.max(0,video.currentTime+d)};
-const toggle=()=>video.paused?video.play():video.pause();
+const seek=d=>{if(NAT.active)return natSend('seek',{value:Math.max(0,NAT.pos+d)});video.currentTime=Math.max(0,video.currentTime+d)};
+const toggle=()=>{if(NAT.active)return natSend('toggle');return video.paused?video.play():video.pause()};
 osdBtn(442,'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADOUlEQVR4nO2avWoUURiGn292VwuFkBvxp/AH0ihEtPEaFCUBO1OL4CVYSiJ2XoGFWAgWVskleAU2CWghkmRfi/MtmQ3JZmbP+cIaztPMbEKeeefM+fnObKBSqVQqlUqlUjl3JDX/k7cokgZ+LBo2ylsMSdYK+VLSAz8fLKK3KB6y8fPXSqz657mDRnmLIqmRZH6+6SHHku75z+YKGuUtSuvpDFsh//jxvv+ud9AS3mH/2+kdcmBmh5KWgU/ACnAAXFoEb2gDHAv5BbhFCjkExovgDVsqJA095E3gK9MhF8Yb0gM85IGkW6QntAwc5l4vwlu8B7RCrjAdMnedD/GWrsJGHnIN+EYKOSb/5kO8UGgI+DrcmNm+h9wERAo5dyNHedtkSzyk+cT0hhRyMhPn3nxx73FyJ6UGkJmNJW0Ca6Rx2QC2aN6TyHlCjZmNgUEr5D5pXGbdfIT3NObqATOqsFFOmCjvLHo3wBlVWFYWM/sb4J1JryEQWN01fvNFvV3ofIGo6g4Y+WR3B/hc0NuJTj1AkkVUYc5PSTcCvJ04swF8STJJG6TuWaoKa9zzCvgOLBXy9g7RBQOuA5dJY7NUISLgGnCFgtVdH7pcUMDYzJ4CGxztuefezzuTp/2EtNZPekSutxdnNoCZyczky99bYN3/bhI4l6tm9h54Udjbic5dzpe/kZltAc+B35QJO2ncd4W9neg15nxXNjSzD8AqsOeOw4wM8sa9XNjbid6Tji+HIzPbBh4Cu6SxnBs2yjuTuWZd7wkDM9sB7gI7pLD7OWGivLOYe9nxbjswsx+kJ7ZD2rQc5ASK8p5G1rrbCrtHCvuFtEyWaoSi3pPILjw8bGNme2b2CNgihc0dDiHe4xTZcPhmpkmnti4JCrzFifK2KVZ6+lucsT+1dVLVOODoJeZCecPQ9Pf0azriUNNMPnf6EjPKG4akkR+fSfp1Qti5gkZ5Q5A09ONtSbse7CA3aElv6PYzqmos6Q3ff1+kqjGL1gS2LGm71V2zxmqu99zewJxQ3X3262sRvWGo9f97kj5Keuznud8gh3hD0PR/di35Mbuqi/JWolCq7oo/oShvpVKpVCqVyoXiHxVx/1w8pPb3AAAAAElFTkSuQmCC','Back 10 seconds',()=>seek(-10));
 const ppIcon=osdBtn(510,'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAABmElEQVR4nO2aT0oDMRyFf2lVFP+sepWeTs8ieAnBE3gBVy7dKVRwa+18LjqFocy0qWbyBN8H2UzC4+Ulk9WLMMYYY4z5p6TSgkCvZkoJhU5VgOmuuaFNjaWTwxg34CwiTiOie1KklD4UOlUAEjABboAXYAG8t2MBvAG3wKxd2xt8KZ2qbK4rcM1+HtoNTsbSqcrmFIBL4BX4akfTMz5b8/Puhkvq/ISj30WwfpWB44g4iYhprP/Zvqu5mbsaU+dQSl0hIqLJWJciYlVBJ5uS/1Dug7RvXSmdLLSPyB/AAagNqHEAagNqHIDagBoHoDagxgGoDahxAGoDahyA2oAaB6A2oMYBqA2ocQBqA2ocgNqAGgegNqDGAagNqHEAagNqHEBBrZz62lDpYQydLEoWJKaxu7TQRF5BooROPWh7e8Bd291ZAqutsWznnoFzehpepXSq0yk4zYD7Hc2up06xqa8lVkTnUMYoSs4j4mLr8yoiHlNKSyDl1F1L6VQj5zrmnFgpnVzGuAFDvb3mkBMrpWOMMcYYYwb4BnMYZ2+YJhQ0AAAAAElFTkSuQmCC','Play or pause',toggle);
 osdBtn(578,'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAADBklEQVR4nO2ZS24TQRRF7/OHjxCgDBg4q2AQiwUwMCvIBpCTvTAJw8igiGkkWAASGyARK4AxEkg4zP25DOoVLhl/2q737AbqSpbttnNyuqq66rkaKCkpKSkpKSkpKVkZko2/iWsakk19FpJSd65ZohTJQ5IvkuNZvebFNU8i+pAhb0ke6LFm3bjmSUQPSH5T2Y+5sl5c88yJDkmOVfaKZEc/21jWi2ueBaIkOdLnryS7+nm7DlzzLBGdJj02TGRb++aaZ4Uo52SPN5H14ppnjShJTpLXff3u2mvXi2ueCqJRNvbaaZTlisLGi2ueiqLxWJQ9T2QXFjZe3H02QEyUHSSMP2S9uHVoAHK2nF1ySWHjxa1LA6SyV4tkvbjbxGsYtQCMAHQBvCfZEZGJQY+Zcz2vozaACYLsJ5Jdlc2t7ky53hNJE0G2g9BjXREZIfSkOZdbFEy7WE6i7AGC7LHK5v7vRdzxpo2wqw2IJoApguwlyRMRmerxnMJmntvXRrBZHTJm62VJq7vnyrbmnm5yjrvegmroYwrgNcl3CMPYijsBcE7yDcl7JBtcUzrvYw9OEBoACDN5OzluxT0CcBsA1/3RPhogrgIDAI/1PVBBtgK3DeACwBMRGQKAiGzPpe0ckP6weaXc+yR/GnIH8+7rsqsRQH00AbwUkb4K3sJs2FpwTxiu+0ZWz/+m24yAdIaOmxstJ67tfoFBAyza2Wl7cc1O3KgB0r29nnJantxt4rXZOEG4Lm8A9ETkmmRLRMZ143pMglHyM2aSbcOTN+Vaj4C4Fl8DeCYiQ5JN/QVYR65pA4wxk+yJyI1K5pa6XlwAdpdArO4uADxVyYaBpBe3WirM1suqsJUN68U1zxrRKWfr8VkUrCLpxTXPCtGsKsyLa54lolEwlbS4PZ7NNc8C0Tg0s6owL6555kS/q+QPZt679+KaJxF9wHBX5gvJIz229fD04ponET0k+YHkI32ftevqxXULybsk7+hrM0kvrlu8lqO9LXOb5L8++ZKSkpKSkpKSfzG/AHazM9k+k3K/AAAAAElFTkSuQmCC','Forward 30 seconds',()=>seek(30));
@@ -122,15 +122,41 @@ function paint(){if(!now)return;const g=now.program;let f=0,a='',b='';
 video.ontimeupdate=paint;
 $('#track').onclick=e=>{if(!now||now.live)return;const r=e.currentTarget.getBoundingClientRect();video.currentTime=(e.clientX-r.left)/r.width*(now.duration||video.duration)};
 
+
+// ---- native mpv playback bridge (FrogFin Desktop shells: mpv JSON IPC host) ----
+const NAT={ok:false,supported:false,active:false,pos:0,duration:0,paused:false,started:false,opts:null,id:null};
+(function(){
+  const host=window.chrome&&window.chrome.webview; if(!host)return;
+  window.__tzHostMsgHandlers=(window.__tzHostMsgHandlers||[]).concat([d=>{
+    if(!d)return;
+    if(d.type==='nativeInfo'){NAT.supported=!!d.available;NAT.ok=!!d.available;NAT.reason=d.error||'';return}
+    if(d.type!=='nativeEvent'||!NAT.active)return;
+    if(d.ev==='pos'){NAT.pos=d.pos||0;if(d.duration)NAT.duration=d.duration;return}
+    if(d.ev==='paused'){NAT.paused=true;return}
+    if(d.ev==='resumed'){NAT.paused=false;return}
+    if(d.ev==='started'){NAT.started=true;return}
+    if(d.ev==='error'){
+      const id=NAT.id,o=NAT.opts,wasStarted=NAT.started;NAT.active=false;NAT.ok=false;
+      if(!wasStarted&&id){stop();tzNote('Native playback unavailable',(d.error||'mpv failed to start')+'. Using the built-in player.');play(id,Object.assign({},o||{},{noNative:true}));return}
+      stop();tzNote('Playback failed',d.error||'mpv stopped');return;
+    }
+    if(d.ev==='eof'||d.ev==='stopped'){ if(!NAT.active)return; const ev=d.ev;NAT.active=false;nativeEnded(ev);return }
+  }]);
+  try{host.postMessage({type:'nativeProbe'})}catch{}
+})();
+function natSend(cmd,extra){const host=window.chrome&&window.chrome.webview;if(host&&NAT.active)try{host.postMessage(Object.assign({type:'nativeCmd',cmd},extra||{}))}catch{}}
+function nativeEnded(ev){ if(!now){stop();return} if(now.live){recoverLive();return} if(now.next&&!now.nextDismissed&&ev==='eof'){clearUpCount();const nid=now.next.Id;stop();play(nid)}else stop() }
+function nativeProfile(base){return Object.assign({},base,{DirectPlayProfiles:[{Type:'Video',Container:'mkv,mp4,m4v,ts,m2ts,webm,mov,avi,mpg,mpeg,flv,wmv,m3u8',VideoCodec:'hevc,h265,h264,av1,vp9,vp8,mpeg2video,mpeg4,vc1,wmv3',AudioCodec:'aac,ac3,eac3,mp3,flac,opus,vorbis,dts,truehd,pcm_s16le,pcm_s24le,pcm_s32le,alac,wma,dca'},{Type:'Audio',Container:'mp3,aac,m4a,flac,opus,ogg,wav',AudioCodec:'mp3,aac,flac,opus,vorbis,pcm_s16le,wavpack'}]})}
 async function play(id,opts={}){
   try{
     playerLoad(true,'Loading…');closeOsdMenu();const x=await api(`/Users/${auth.userId}/Items/${id}?Fields=Trickplay,Chapters,MediaSources`),live=x.Type==='TvChannel',g=x.CurrentProgram;if(live)addRecent({id,name:x.Name,num:x.ChannelNumber});
     const autoBr=autoBitrate();const _pq=pref('quality','auto');const maxBr=opts.maxBitrate||(_pq==='auto'?autoBr:(Number(_pq)*1e6||autoBr));
-    const profile={MaxStreamingBitrate:maxBr,DirectPlayProfiles:[{Type:'Video',Container:'mp4,m4v',VideoCodec:'h264',AudioCodec:'aac,mp3'}],TranscodingProfiles:[{Type:'Video',Container:'ts',VideoCodec:'h264',AudioCodec:'aac',Protocol:'hls',Context:'Streaming',MaxAudioChannels:'2',BreakOnNonKeyFrames:true}]};
+    let profile={MaxStreamingBitrate:maxBr,DirectPlayProfiles:[{Type:'Video',Container:'mp4,m4v',VideoCodec:'h264',AudioCodec:'aac,mp3'}],TranscodingProfiles:[{Type:'Video',Container:'ts',VideoCodec:'h264',AudioCodec:'aac',Protocol:'hls',Context:'Streaming',MaxAudioChannels:'2',BreakOnNonKeyFrames:true}]};
+    const useNative=!!(NAT.ok&&!opts.noNative);if(useNative)profile=nativeProfile(profile);
     const pb={DeviceProfile:profile};if(opts.audioIndex!=null)pb.AudioStreamIndex=opts.audioIndex;
     const info=await api(`/Items/${id}/PlaybackInfo?UserId=${auth.userId}&IsPlayback=true&AutoOpenLiveStream=true&MaxStreamingBitrate=${maxBr}`,pb);
     const m=info.MediaSources[0];
-    const url=m.TranscodingUrl?auth.server+m.TranscodingUrl:`${auth.server}/Videos/${id}/stream.mp4?static=true&mediaSourceId=${m.Id}&api_key=${auth.token}`;
+    const url=m.TranscodingUrl?auth.server+m.TranscodingUrl:(m.SupportsDirectPlay===false&&m.DirectStreamUrl?auth.server+m.DirectStreamUrl:`${auth.server}/Videos/${id}/stream.mp4?static=true&mediaSourceId=${m.Id}&api_key=${auth.token}`);
     session={ItemId:id,MediaSourceId:m.Id,PlaySessionId:info.PlaySessionId,LiveStreamId:m.LiveStreamId};
     const tk=Object.keys(x.Trickplay||{});const tkv=tk.length?x.Trickplay[tk[0]]:null;
     const chs=m.Chapters||x.Chapters||(x.MediaSources?.[0]?.Chapters)||[];const cr=chs.find(c=>/credit|outro|ending|end credits/i.test(c.Name||''));
@@ -143,6 +169,17 @@ async function play(id,opts={}){
     const resume=live?0:(opts.startTicks!=null?opts.startTicks/1e7:(x.UserData?.PlaybackPositionTicks||0)/1e7);
     player.hidden=false;if(!opts.reconnect)history.pushState(1,'');fit();wake();paint();
     video.onloadedmetadata=()=>{if(resume)video.currentTime=resume};
+    if(useNative){
+      const audioStreams=(m.MediaStreams||[]).filter(s=>s.Type==='Audio');
+      const ord=now.audioIndex!=null?(audioStreams.findIndex(s=>s.Index===now.audioIndex)+1):0;
+      let subUrl='';
+      if(now.subIndex!=null){const ss=(m.MediaStreams||[]).find(s=>s.Index===now.subIndex);if(ss&&(ss.Type==='Subtitle'||ss.Type==='Text'))subUrl=`${auth.server}/Videos/${id}/${m.Id}/Subtitles/${ss.Index}/0/Stream.srt?api_key=${auth.token}`}
+      let nurl=m.TranscodingUrl?auth.server+m.TranscodingUrl:`${auth.server}/Videos/${id}/stream?static=true&mediaSourceId=${m.Id}${m.LiveStreamId?'&liveStreamId='+encodeURIComponent(m.LiveStreamId):''}&api_key=${auth.token}`;
+      const ntitle=live?`${x.ChannelNumber?x.ChannelNumber+' ':''}${x.Name}`:(x.SeriesName?x.SeriesName+' · '+x.Name:x.Name);
+      Object.assign(NAT,{active:true,started:false,pos:resume||0,duration:now.duration||0,paused:false,id,opts:Object.assign({},opts,{maxBitrate:maxBr,startTicks:opts.startTicks})});
+      try{(window.chrome&&window.chrome.webview).postMessage({type:'nativePlay',url:nurl,title:ntitle,start:resume||0,live:!!live,ord,subUrl})}catch(e){}
+      api('/Sessions/Playing',session).catch(console.error);setupNext(x);return;
+    }
     if(m.TranscodingUrl&&window.Hls?.isSupported()){
       hls=new Hls(resume?{startPosition:resume}:{});
       hls.on(Hls.Events.LEVEL_LOADED,(_,data)=>{if(now&&now.live&&data.details&&data.details.live===false&&!liveRecovering)recoverLive()});
@@ -160,9 +197,9 @@ async function play(id,opts={}){
     setupNext(x);
     api('/Sessions/Playing',session).catch(console.error)
   }catch(e){playerLoad(false);tzNote('Playback failed',e.message||'Unknown error')}}
-const ticks=()=>({...session,PositionTicks:Math.round(video.currentTime*1e7),IsPaused:video.paused});
+const ticks=()=>({...session,PositionTicks:Math.round((NAT.active?NAT.pos:video.currentTime)*1e7),IsPaused:NAT.active?NAT.paused:video.paused});
 setInterval(()=>{if(session)api('/Sessions/Playing/Progress',ticks()).catch(console.error);paint()},10000);
-function stop(){playerLoad(false);if(!session)return;clearUpCount();api('/Sessions/Playing/Stopped',ticks()).catch(console.error);session=now=null;hls?.destroy();hls=null;video.removeAttribute('src');video.load();document.querySelectorAll('#player track').forEach(t=>t.remove());closeOsdMenu();upEl.classList.remove('show');scrub.style.display='none';if(document.fullscreenElement)document.exitFullscreen();player.hidden=true}
+function stop(){playerLoad(false);if(!session){if(NAT.active){natSend('stop');NAT.active=false}return}clearUpCount();api('/Sessions/Playing/Stopped',ticks()).catch(console.error);if(NAT.active){natSend('stop');NAT.active=false}session=now=null;hls?.destroy();hls=null;video.removeAttribute('src');video.load();document.querySelectorAll('#player track').forEach(t=>t.remove());closeOsdMenu();upEl.classList.remove('show');scrub.style.display='none';if(document.fullscreenElement)document.exitFullscreen();player.hidden=true}
 video.onended=()=>{if(now&&now.live){recoverLive();return}if(now&&now.next&&!now.nextDismissed){clearUpCount();const nid=now.next.Id;stop();play(nid)}else stop()};
 onpopstate=stop;
 
