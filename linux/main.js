@@ -1,5 +1,5 @@
 // Linux host for the FrogFin web UI. Replaces the Windows WinForms + WebView2 shell.
-const { app, BrowserWindow, ipcMain, protocol, safeStorage, shell, dialog, net, session } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, safeStorage, shell, dialog, net, session, clipboard } = require('electron');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -32,17 +32,19 @@ const load = () => { try { store = JSON.parse(fs.readFileSync(storeFile, 'utf8')
 const save = () => fs.writeFileSync(storeFile, JSON.stringify(store), { mode: 0o600 });
 
 // basic_text means no keyring: the "encryption" key is hardcoded, so do not persist the token.
-const keyringOk = () =>
-  safeStorage.isEncryptionAvailable() && safeStorage.getSelectedStorageBackend() !== 'basic_text';
+const keyringOk = async () =>
+  (safeStorage.isEncryptionAvailableAsync ? await safeStorage.isEncryptionAvailableAsync() : safeStorage.isEncryptionAvailable()) && safeStorage.getSelectedStorageBackend() !== 'basic_text';
 
-function readAuth() {
-  if (!store.auth || !keyringOk()) return {};
-  try { return JSON.parse(safeStorage.decryptString(Buffer.from(store.auth, 'base64'))); }
-  catch { return {}; }
+async function readAuth() {
+  try {
+    if (!store.auth || !(await keyringOk())) return {};
+    const dec = safeStorage.decryptStringAsync ? await safeStorage.decryptStringAsync(Buffer.from(store.auth, 'base64')) : safeStorage.decryptString(Buffer.from(store.auth, 'base64'));
+    return JSON.parse(dec);
+  } catch { return {}; }
 }
 
-function hostConfig() {
-  const auth = readAuth();
+async function hostConfig() {
+  const auth = await readAuth();
   return { auth, deviceId: store.deviceId, server: auth.server || store.server || '', version: VERSION };
 }
 
@@ -72,8 +74,12 @@ async function ghLatest() {
 
 function pickAsset(rel) {
   const assets = Array.isArray(rel.assets) ? rel.assets : [];
-  const re = FLAVOR === 'arch' ? /^frogfin-.+-source\.tar\.gz$/i : /^frogfin_.+_amd64\.deb$/i;
-  return assets.find((a) => re.test(String(a.name || ''))) || null;
+  if (FLAVOR === 'arch') {
+    return assets.find((a) => /^frogfin-.+-any\.pkg\.tar\.zst$/i.test(String(a.name || '')))
+      || assets.find((a) => /^frogfin-.+-source\.tar\.gz$/i.test(String(a.name || '')))
+      || null;
+  }
+  return assets.find((a) => /^frogfin_.+_amd64\.deb$/i.test(String(a.name || ''))) || null;
 }
 
 async function doUpdateCheck() {
@@ -148,7 +154,7 @@ function findSetuidPkexec() {
 }
 
 function makeAskpass(dir) {
-  for (const [bin, args] of [['zenity', '--password --title="FrogFin update"'], ['yad', '--password --title="FrogFin update"'], ['kdialog', '--password "FrogFin update"']]) {
+  for (const [bin, args] of [['zenity', '--password --title="FrogFin update"'], ['yad', '--password --title="FrogFin update"'], ['kdialog', '--password "Enter your password to update FrogFin:" --title "FrogFin update"']]) {
     const b = binOnPath(bin);
     if (b) {
       const f = path.join(dir, 'askpass.sh');
@@ -158,7 +164,6 @@ function makeAskpass(dir) {
   }
   return null;
 }
-
 function shQuote(a) {
   return /^[A-Za-z0-9@%_+=:.,\/-]+$/.test(a) ? a : "'" + String(a).replace(/'/g, "'\\''") + "'";
 }
@@ -216,6 +221,9 @@ async function doUpdateInstall() {
       sendMsg({ type: 'updateProgress', phase: 'install' });
       const args = hasApt ? ['install', '-y', file] : ['-i', file];
       await elevate(hasApt ? 'apt-get' : 'dpkg', args);
+    } else if (/\.pkg\.tar\.zst$/i.test(asset.name || '')) {
+      sendMsg({ type: 'updateProgress', phase: 'install' });
+      await elevate('pacman', ['-U', '--noconfirm', file]);
     } else {
       const dir = path.join(tmp, 'src');
       fs.mkdirSync(dir, { recursive: true });
@@ -238,13 +246,14 @@ async function doUpdateInstall() {
 }
 
 let warned = false;
-function onMessage(event, msg) {
+async function onMessage(event, msg) {
   if (!msg || !event.senderFrame || !event.senderFrame.url.startsWith(ORIGIN + '/')) return;
   const reply = (data) => event.sender.send('host-message', data);
   switch (msg.type) {
     case 'saveAuth':
-      if (keyringOk()) {
-        store.auth = safeStorage.encryptString(JSON.stringify(msg.auth)).toString('base64');
+      if (await keyringOk()) {
+        const enc = safeStorage.encryptStringAsync ? await safeStorage.encryptStringAsync(JSON.stringify(msg.auth)) : safeStorage.encryptString(JSON.stringify(msg.auth));
+        store.auth = enc.toString('base64');
         save();
       } else if (!warned) {
         warned = true;
@@ -254,6 +263,9 @@ function onMessage(event, msg) {
           detail: 'Your sign-in will not be saved. Install and unlock gnome-keyring or KWallet to stay signed in.',
         });
       }
+      break;
+    case 'copyText':
+      try { clipboard.writeText(String(msg.text || '')); } catch (e) {}
       break;
     case 'clearAuth':
       delete store.auth;
@@ -281,12 +293,12 @@ function onMessage(event, msg) {
   }
 }
 
-function serve(request) {
+async function serve(request) {
   const url = new URL(request.url);
   if (url.host !== 'frogfin') return new Response('Not found', { status: 404 });
   const name = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
   if (name === '/host-config.js') {
-    const body = `window.__frogfinConfig=${JSON.stringify(hostConfig())};`;
+    const body = `window.__frogfinConfig=${JSON.stringify(await hostConfig())};`;
     return new Response(body, { headers: { 'content-type': 'text/javascript', 'cache-control': 'no-store' } });
   }
   if (name === '/host.js') return net.fetch(pathToFileURL(path.join(__dirname, 'host.js')).href);

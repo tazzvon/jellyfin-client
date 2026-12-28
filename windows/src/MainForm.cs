@@ -170,6 +170,10 @@ internal sealed class MainForm : Form
                         if (!string.IsNullOrWhiteSpace(s) && (s.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || s.StartsWith("http://", StringComparison.OrdinalIgnoreCase)))
                             Settings.Server = s;
                     }
+                    else if (type == "copyText" && doc.RootElement.TryGetProperty("text", out var txtEl))
+                    {
+                        try { Clipboard.SetText(txtEl.GetString() ?? ""); } catch { }
+                    }
                     else if (type == "nativeProbe")
                     {
                         Post(core, new { type = "nativeInfo", available = _native?.Available ?? false, error = (_native?.Available ?? false) ? null : "mpv.exe is missing from the FrogFin folder" });
