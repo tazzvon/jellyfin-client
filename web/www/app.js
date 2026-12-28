@@ -27,7 +27,7 @@ function card(it,w,h){
   if(it.rec)b.classList.add('rec');
   if(it.watched){b.classList.add('watched');art.append(el('span','wchk','✓'))}
   b.onclick=()=>{if(it.onClick)return it.onClick(b);if(it.type==='Movie')return movieDialog(it);return it.type==="Series"?episodes(it):play(it.id)};return b}
-function addArrows(sc){if(!sc||sc.parentElement?.classList.contains('arrowwrap'))return;const w=el('div','arrowwrap');sc.parentNode.insertBefore(w,sc);w.append(sc);const mk=(side,ch)=>{const b=el('button','rowarrow '+side,ch);b.type='button';b.onclick=()=>sc.scrollBy({left:(side==='right'?1:-1)*Math.max(320,sc.clientWidth*0.75),behavior:'smooth'});w.append(b);return b};const L=mk('left','‹'),R=mk('right','›');const upd=()=>{const more=sc.scrollWidth-sc.clientWidth>4;L.style.display=more&&sc.scrollLeft>2?'flex':'none';R.style.display=more&&sc.scrollLeft<sc.scrollWidth-sc.clientWidth-2?'flex':'none'};sc.addEventListener('scroll',upd);setTimeout(upd,80);try{new ResizeObserver(upd).observe(sc)}catch{} }
+function addArrows(sc){if(!sc||sc.parentElement?.classList.contains('arrowwrap'))return;const w=el('div','arrowwrap');sc.parentNode.insertBefore(w,sc);w.append(sc);const mk=(side,ch)=>{const b=el('button','rowarrow '+side,ch);b.type='button';b.onclick=()=>sc.scrollBy({left:(side==='right'?1:-1)*Math.max(320,sc.clientWidth*0.75),behavior:'smooth'});w.append(b);return b};const L=mk('left','‹'),R=mk('right','›');const upd=()=>{const more=sc.scrollWidth-sc.clientWidth>4;L.style.display=more&&sc.scrollLeft>2?'flex':'none';R.style.display=more&&sc.scrollLeft<sc.scrollWidth-sc.clientWidth-2?'flex':'none'};sc.addEventListener('scroll',upd);sc.addEventListener('wheel',e=>{if(sc.scrollWidth>sc.clientWidth+4){sc.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);e.preventDefault()}},{passive:false});setTimeout(upd,80);try{new ResizeObserver(upd).observe(sc)}catch{} }
 function row(box,title,items,w,h){
   if(!items.length)return;const r=el('div','row');items.forEach(x=>r.append(card(x,w,h)));box.append(el('h2','',title),r);addArrows(r)}
 
@@ -202,7 +202,7 @@ function search(){const box=page('Search'),bar=el('div','sbar row'),q=el('input'
   function draw(){const live=cats.filter(c=>c.cards.length),total=live.reduce((a,c)=>a+c.cards.length,0);if(!live.some(c=>c.name===tab))tab='all';
     chips.replaceChildren();out.replaceChildren();
     [['all','All',total],...live.map(c=>[c.name,c.name,c.cards.length])].forEach(([k,name,count])=>{const b=el('button','tab'+(k===tab?' on':''),`${name}: ${count}`);b.onclick=()=>{tab=k;draw()};chips.append(b)});
-    live.filter(c=>tab==='all'||c.name===tab).forEach(c=>{const r=el('div','row');c.cards.forEach(x=>r.append(x()));out.append(el('h2','',c.name),r)});
+    live.filter(c=>tab==='all'||c.name===tab).forEach(c=>{if(tab==='all'){const r=el('div','row');c.cards.forEach(x=>r.append(x()));out.append(el('h2','',c.name),r);addArrows(r)}else{const g=el('div','segrid');c.cards.forEach(x=>g.append(x()));out.append(el('h2','',c.name),g)}});
     if(!total&&q.value.trim())out.append(el('p','','No results.'))}
   const toGuide=id=>{G.jump=id;G.pin=id;side(true);mark($('[data-ic=home]'));guide()};
   function sonarr(x){const c=pCard(x.posterUrl,x.title,[[x.year,x.network].filter(Boolean).join(' · '),x.subscribed?'Subscribed':'SONARR']);
