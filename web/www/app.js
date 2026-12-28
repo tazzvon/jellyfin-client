@@ -136,8 +136,8 @@ const NAT={ok:false,supported:false,active:false,pos:0,duration:0,paused:false,s
     if(d.ev==='resumed'){NAT.paused=false;return}
     if(d.ev==='started'){NAT.started=true;return}
     if(d.ev==='error'){
-      const id=NAT.id,o=NAT.opts,wasStarted=NAT.started;NAT.active=false;NAT.ok=false;
-      if(!wasStarted&&id){stop();tzNote('Native playback unavailable',(d.error||'mpv failed to start')+'. Using the built-in player.');play(id,Object.assign({},o||{},{noNative:true}));return}
+      const id=NAT.id,o=NAT.opts,wasStarted=NAT.started;NAT.active=false;
+      if(!wasStarted&&id){const prev=Object.assign({},o||{});stop();if(!prev.nativeHls){play(id,Object.assign({},prev,{nativeHls:true}));return}NAT.ok=false;tzNote('Native playback unavailable',(d.error||'mpv failed to start')+'. Using the built-in player.');play(id,Object.assign({},prev,{nativeHls:false,noNative:true}));return}
       stop();tzNote('Playback failed',d.error||'mpv stopped');return;
     }
     if(d.ev==='eof'||d.ev==='stopped'){ if(!NAT.active)return; const ev=d.ev;NAT.active=false;nativeEnded(ev);return }
@@ -157,7 +157,6 @@ function codecProfile(maxBr){
   if(can('audio/mp4; codecs="ec-3"'))aud.push('eac3');
   if(can('audio/mp4; codecs="flac"'))aud.push('flac');
   if(can('audio/webm; codecs="opus"')||can('audio/mp4; codecs="opus"'))aud.push('opus');
-  cont.push('ts','m2ts');
   return {MaxStreamingBitrate:maxBr,DirectPlayProfiles:[{Type:'Video',Container:cont.join(','),VideoCodec:vid.join(','),AudioCodec:aud.join(',')}],TranscodingProfiles:[{Type:'Video',Container:'ts',VideoCodec:'h264',AudioCodec:'aac',Protocol:'hls',Context:'Streaming',MaxAudioChannels:'2',BreakOnNonKeyFrames:true}]};
 }
 function startMedia(resume){
@@ -171,7 +170,7 @@ async function play(id,opts={}){
     playerLoad(true,'Loading…');closeOsdMenu();const x=await api(`/Users/${auth.userId}/Items/${id}?Fields=Trickplay,Chapters,MediaSources`),live=x.Type==='TvChannel',g=x.CurrentProgram;if(live)addRecent({id,name:x.Name,num:x.ChannelNumber});
     const autoBr=autoBitrate();const _pq=pref('quality','auto');const maxBr=opts.maxBitrate||(_pq==='auto'?autoBr:(Number(_pq)*1e6||autoBr));
     let profile=codecProfile(maxBr);
-    const useNative=!!(NAT.ok&&!opts.noNative);if(useNative)profile=nativeProfile(profile);
+    const useNative=!!(NAT.ok&&!opts.noNative);if(useNative)profile=opts.nativeHls?profile:nativeProfile(profile);
     const pb={DeviceProfile:profile};if(opts.audioIndex!=null)pb.AudioStreamIndex=opts.audioIndex;
     const info=await api(`/Items/${id}/PlaybackInfo?UserId=${auth.userId}&IsPlayback=true&AutoOpenLiveStream=true&MaxStreamingBitrate=${maxBr}`,pb);
     const m=info.MediaSources[0];
@@ -181,6 +180,7 @@ async function play(id,opts={}){
     const chs=m.Chapters||x.Chapters||(x.MediaSources?.[0]?.Chapters)||[];const cr=chs.find(c=>/credit|outro|ending|end credits/i.test(c.Name||''));
     now={id,live,program:g,fav:!!x.UserData?.IsFavorite,recording:!!g?.TimerId,duration:x.RunTimeTicks/1e7||0,autoBitrate:autoBr,mediaSource:m,audioIndex:opts.audioIndex??m.DefaultAudioStreamIndex??null,subIndex:opts.subIndex??(pref('subs','off')==='on'?((m.MediaStreams||[]).find(s=>s.Type==='Subtitle')?.Index??null):null),maxBitrate:maxBr,trick:tkv?{width:tk[0],interval:tkv.Interval||10}:null,creditsAt:cr?cr.StartTicks/1e7:null,seriesId:x.SeriesId,next:null,nextDismissed:false,nextShown:false,upInterval:null,upLeft:5,startedAt:Date.now()};
     const seH=seOf(x);
+    setTimeout(()=>{try{if(session&&now&&now.live&&!NAT.active&&video.readyState<2)playerLoad(true,'Tuning '+(x.Name||'channel')+'… (server is starting the stream)')}catch(e){}},6000);
     $('#oc').textContent=live?`${x.ChannelNumber||''}  ${x.Name}`:x.SeriesName||x.Name;
     $('#op').textContent=live?g?.Name||'':x.SeriesName?(seH?seH+' · '+x.Name:x.Name):'';playerLoad(true,live?'Tuning '+x.Name+'…':(x.SeriesName?(seH?x.SeriesName+'  '+seH:x.SeriesName):x.Name)||'Loading video…');
     recIcon.parentElement.hidden=!(live&&g);recIcon.src=now.recording?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAADVElEQVR4nL2Wz2tdRRTHP2fm3vdeFKEr8cfKhRGq4EJBxMUDEaTEtgudQKMQQXQh/gMu9OZBt67cdSNoLaFXaBoiaMVK9l240LpwIbiSiFVJ2+Tl3pmvi/eSvuQmz/zSs7kwc858znzvzDkD/7PZQQO0I8ZAx5fOCEQheIXgG3MheHW72c5EDg/bAVEIXrOzJ3R29oRCmBjnu5uNzUrdbmbLy7VCaFF1TqF0Fuw5pIcRYFrF3A3klvDpS7tycUVF4ej1tJfUewIFZiBNnXuZzH+E809iBilCSsNoA+cH3xhXIJ23q59/PBq/L6BC8JRl4szMhzg/BwZ1HTGE5DAbxknIhEmYy8hbUFWXcfYuC5/eAmscKteUscisLCNT5wra981Rx0hdJQwPZJi5YaIG5gbjliGJ/npFqz1NjPNgEEJj/W07VAjeyjLqzMxLuOwasa6BbJz0TXm0QbvTor82Z0vzvc01G0CBIcH0dIe1/HuybHKwM2tk+W9IQJiLOHvaFj77SRTO6CUYlTQEZ2ai33qRPJ+kruIhYMNNKJHnOal+C4DuPc7IgmHwSek1zIQdpYKYo64h8YqeeSdnubclqYOhnOV0UggTmL1AjIMDcXhzpCicf4xH7zxuIBWF2wLCsCb+zQTwINJw6AgmCedaoEcAuHnTtgG3OR6nJRtzDzv9CuMOdhx12IykiNJqA2ggheBtcXEVcQPvhUhHoAnvDdW/YQ/8AEBZ7rgWKydtmMJVjtzmFPFewHVbunBX4bLfXPAecLkXBcZGvURV/YnzxmGpMkMyzD4ZDJRbU9tPaQjOvip/R/qAPHdI9cFhqmi1PVVV2uKl7/YsbVv+m/X09MwXdCZeZW1tAyPfzXcPWE5d/cL6xrM8f/Kvnb2xeS3KMgmMxNv017+m3W4NBaiREk2ZEzCYa7VzYvwZ4rRdK28Nd7TNf/d+ONI8dfr1Ocy9T561iDXEyBAMZoZzhs9AgpTmub36nn278IeKwlmv1zjpYzs+CMOkqTeeIudNxCmSniDzg7dLSiD9Cu46XpfsysVvAPaCjQVugUd+ukLwVJ1JnD1EDaR4G+7/0ZYu3N0EjXvP7NtUFE7dbjYuqf282OCABVpgFIVtFmIAyjL9J4/h47J/AG0jj8Vew9V5AAAAAElFTkSuQmCC':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAcCAYAAAByDd+UAAAEr0lEQVR4nMVWS4scVRQ+p6pf6Z44M0Qd8iAENGhwpYQogqgYxQf+ABHiWgjBvegs3GSvG5OtEGg3go8gBAbcCYP46MxkISTz6uquW111b727qqs+F12VdM8jMxNEv11xzrnfud85p84l+o/Bhw0AMBXDzPj30pkgAaAD0Hex6UtAZXsie6Gyn0O73daZOSOirCDQiOgoEdEGUcLM0SR54ftoWFpaqhARdTqdmq3i9y0VXxvI4Lbp+G7f9lzhBOsDFbZVOLpkGN6TZUIHve0UyqC+5b81cOM/cozhxTm6QnmGpTzhBChhu3GvbweXt8cfCO1xvbhruosqHAEATCf43VLxJ10hzzuOM+c4mOta1jnbDy9ZMvgpSMbElopubCp1rKj7/qSljJs9exEABioamnZwpdPp1B4W1x/4bwsZrAGAIdyfy0Z7KFnp0BPOG16YZI4XRVum+woRETMTgGqng/vEy8vLVQC1opHonukft5xgFQA2e/KzyTN3I2MAvL6OIz3hreQANgz7SmGrlocSEW0BTcfBXPm9uLioAagSERmGvOAGw9Dx4rhrueeKeI22o8zEHPjvpDnQt/w/y9krA9bWxAlLhdctFa2btm+pMPluw7BeLA8FUCEi6vbVNQDoWepqYds5fiWhIcbOhqUmb8f37pnHhQzW0nFdIZwAYQqoME17lnex8K0BYNPxXwiHKbqmXMW2n4JWyklE+d27aDDzq9EwzbRM/6XwYWZGrVX7Yn62eVoINUySBKPRCEq6icZaBZR9WdR2RESUhq07SoUbrWb9rGUNn2ZmlCrd15aZMTdHDSKckl4YVautu4UpXV0VR5n5PeXGYOYaP0DN9/28UT/yzOwx93lmzomocvIkh6xrq4+1GjpV0uMlxRQhEZGUY3UJhCyjvEyk2axWmLie5/mOUhARabpOlYrWnCpRDhTqTQVNEZ45QykRq1azXs9ztUA0bv3Tp2clEf3ammkyEaUTdc/q9TriMBiEevpbUZqs00ENwKlomII13d81ywcz6H0LAD3b+7AYlRoRUVcE5x0/ztwogyFU1jVlZskQALDVl5eLM6oAuC+jp6QXZV0huwCOFLYdkvJYwvx7EFGe5h8Vuy4DoJ14orXsqeDdLE3/ajQa2szMjFap6Ju9gX/l5ML8V0VTgJmRJcMPZmcarGv6TWaOii0yvTfLwXddPC6cwAriNNvqyTcnMteIxkMug+SCcLzX+/3+zKRCALjX8xYsJ+iFSQZDeK9NqrenrN2+/DgHIBx/fWLtVMq/ybaY6uRg9yzvRwDoCnXjoWTbSQ3htQFgIMPb/UH48i4kU+RCBCf6tvcDAAjb/1tKzB9oN5bSSinnhRPcHK+cMBUy+NpSwUtbW2hO+OpxjGdtN/zUkpEBAI6f3FnryvOFfec/dC/SBxK5n9tunABAmACGqTa6prplWOqWYcoV240BAHEGDNzom5WVzWOHItt+UyIiY+A9J73oqpBhx/bi+1s+TAAh/XXpJdctL7o4Ebsn2b4bGRMPIwDacEhnkzxdGI2ItDwNZmebK+VDanI0DnW7XUi1pd1WzERS+3bjIxJz0Xk6AL3dbusHerf8n/gHmW0invkS4FkAAAAASUVORK5CYII=';
@@ -194,7 +194,7 @@ async function play(id,opts={}){
       let subUrl='';
       if(now.subIndex!=null){const ss=(m.MediaStreams||[]).find(s=>s.Index===now.subIndex);if(ss&&(ss.Type==='Subtitle'||ss.Type==='Text'))subUrl=`${auth.server}/Videos/${id}/${m.Id}/Subtitles/${ss.Index}/0/Stream.srt?api_key=${auth.token}`}
       let nurl=m.TranscodingUrl?auth.server+m.TranscodingUrl:`${auth.server}/Videos/${id}/stream?static=true&mediaSourceId=${m.Id}${m.LiveStreamId?'&liveStreamId='+encodeURIComponent(m.LiveStreamId):''}&api_key=${auth.token}`;
-      if(live&&m.Path&&/^https?:\/\//i.test(m.Path))nurl=m.Path;
+      if(!opts.nativeHls&&live&&m.Path&&/^https?:\/\//i.test(m.Path))nurl=m.Path;
       const ntitle=live?`${x.ChannelNumber?x.ChannelNumber+' ':''}${x.Name}`:(x.SeriesName?x.SeriesName+' · '+x.Name:x.Name);
       Object.assign(NAT,{active:true,started:false,pos:resume||0,duration:now.duration||0,paused:false,id,opts:Object.assign({},opts,{maxBitrate:maxBr,startTicks:opts.startTicks})});
       try{(window.chrome&&window.chrome.webview).postMessage({type:'nativePlay',url:nurl,title:ntitle,start:resume||0,live:!!live,ord,subUrl})}catch(e){}
