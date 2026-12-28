@@ -167,6 +167,9 @@ internal static class Installer
         RemoveShortcuts("Tazzfin.lnk");
         try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\Tazzfin", false); } catch { }
         try { var old = Path.Combine(local, "Programs", "Tazzfin"); if (Directory.Exists(old)) Directory.Delete(old, true); } catch { }
+        RemoveShortcuts("FrogFin.lnk");
+        try { Registry.CurrentUser.DeleteSubKeyTree(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\FrogFin", false); } catch { }
+        try { var oldDir = Path.Combine(local, "Programs", "FrogFin"); if (Directory.Exists(oldDir) && !string.Equals(Path.GetFullPath(oldDir), Path.GetFullPath(InstallDir), StringComparison.OrdinalIgnoreCase)) Directory.Delete(oldDir, true); } catch { }
         try
         {
             var oldData = Path.Combine(local, "Tazzfin");

@@ -130,7 +130,10 @@ internal static class UpdateService
                     }
                 }
             }
-            var available = CompareVersions(latest, CurrentVersion) > 0 && assetUrl.Length > 0 && sha.Length == 64;
+            var newer = CompareVersions(latest, CurrentVersion) > 0;
+            if (newer && (assetUrl.Length == 0 || sha.Length != 64))
+                return new UpdateInfo { Ok = false, Configured = true, Current = CurrentVersion, Latest = latest, Error = "Release " + latest + " has no matching Windows download." };
+            var available = newer && assetUrl.Length > 0 && sha.Length == 64;
             return new UpdateInfo
             {
                 Configured = true,
