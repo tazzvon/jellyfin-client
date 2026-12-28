@@ -20,7 +20,7 @@ const img=(id,w)=>`${auth.server}/Items/${id}/Images/Primary?maxWidth=${w}&quali
 function card(it,w,h){
   const b=el('button','card'+(h<=w?' sq':''));b.style.cssText=`--w:${w}px;--h:${h}px`;
   const art=el('div','art',it.num||''),i=el('img');i.alt='';art.dataset.initial=(String(it.title||'?').trim().charAt(0)||'?').toUpperCase();
-  i.onload=()=>art.firstChild!==i&&art.firstChild.nodeType===3&&art.firstChild.remove();i.onerror=()=>{i.remove();art.classList.add('noart')};
+  i.onload=()=>art.firstChild!==i&&art.firstChild.nodeType===3&&art.firstChild.remove();i.onerror=()=>{i.remove();art.classList.add('noart');extArtLookup(it.title||'',art)};
   i.src=img(it.art||it.id,w*2);art.append(i);b.append(art,el('p','',it.title));
   if(it.sub)b.append(el('p','',it.sub));
   if(it.pct!=null){const t=el('div','bar'),f=el('i');f.style.width=it.pct+'%';t.append(f);b.append(t)}
@@ -214,16 +214,14 @@ function search(){const box=page('Search'),bar=el('div','sbar row'),q=el('input'
     const safe=p=>p.catch(e=>(console.warn(e),[])),lib=x=>()=>card(item(x),120,170);
     chans||=safe(api(`/LiveTv/Channels?UserId=${u}`).then(d=>liveChannels(d.Items)));
     const skip=Promise.resolve([]);
-    const [ch,prog,studios,series,son,movies,seerr]=await Promise.all([chans,safe(items('LiveTvProgram',80)),
-      guideOnly?skip:safe(api(`/Studios?UserId=${u}&searchTerm=${enc}&Limit=20`).then(d=>d.Items)),
+    const [ch,prog,series,son,movies,seerr]=await Promise.all([chans,safe(items('LiveTvProgram',80)),
       guideOnly?skip:safe(items('Series')),guideOnly?skip:safe(sr('Search?q='+enc).then(d=>d.series||[])),
       guideOnly?skip:safe(items('Movie')),guideOnly?skip:safe(sr('SeerrSearch?query='+enc).then(d=>d.items||[]))]);
     if(k!==n||!out.isConnected)return;
     const pg=x=>()=>{const live=Date.parse(x.StartDate)<=Date.now();const c=pCard([x.ImageTags?.Primary?img(x.Id,240):'',x.ChannelId?img(x.ChannelId,240):''],x.Name,[x.ChannelName||'',live?'LIVE':when(x.StartDate)]);
       c.onclick=async()=>{if(guideOnly)return jumpProgram(x.ChannelId,x.Id,x.StartDate);let ch2=(ch||[]).find(cc=>cc.Id===x.ChannelId)||{Id:x.ChannelId,Name:x.ChannelName||'',UserData:{}};let sbm=null;try{const st=await api('/LiveTv/SeriesTimers');sbm=new Map((st.Items||[]).map(r=>[String(r.Name||'').toLowerCase(),r]))}catch(e){}programDialog(x,ch2,el('button'),false,sbm)};return c};
     const current=prog.filter(x=>new Set(ch.map(c=>c.Id)).has(x.ChannelId)&&Date.parse(x.EndDate)>Date.now()).sort((a,b)=>a.StartDate.localeCompare(b.StartDate));
-    cats=[['Studios',studios.map(x=>()=>{const c=pCard([],x.Name,[],undefined,true);const openStudio=async()=>{const box=page(x.Name);try{grid(box,(await api(`/Users/${u}/Items?Recursive=true&IncludeItemTypes=Movie,Series&StudioIds=${x.Id}`)).Items.map(item))}catch(e){fail(e)}};c.onclick=()=>tzModal({title:x.Name,actions:[{label:'Show titles',primary:true,fn:()=>{closeTz();openStudio()}},{label:'Close',fn:closeTz}]});return c})],
-      ['Series',series.map(x=>()=>{const c=card(item(x),120,170);c.onclick=()=>tzModal({title:x.Name,actions:[{label:'Open series page',primary:true,fn:()=>{closeTz();episodes(item(x))}},{label:'Close',fn:closeTz}]});return c})],['Sonarr',son.map(x=>()=>sonarr(x))],['Programs',current.filter(x=>!x.IsMovie).map(pg)],
+    cats=[['Series',series.map(x=>()=>{const c=card(item(x),120,170);c.onclick=()=>tzModal({title:x.Name,actions:[{label:'Open series page',primary:true,fn:()=>{closeTz();episodes(item(x))}},{label:'Close',fn:closeTz}]});return c})],['Sonarr',son.map(x=>()=>sonarr(x))],['Programs',current.filter(x=>!x.IsMovie).map(pg)],
       ['Channels',ch.filter(c=>c.Name.toLowerCase().includes(low)||String(c.ChannelNumber)===term).map(c=>()=>{const b=pCard([img(c.Id,240)],c.Name,[String(c.ChannelNumber||'')]);b.onclick=()=>{if(guideOnly)return toGuide(c.Id);channelSearchDialog(c)};return b})],
       ['Movies',[...current.filter(x=>x.IsMovie).map(pg),...movies.map(lib)]],['Seerr',seerr.map(x=>()=>sCard(x))]].map(([name,cards])=>({name,cards}));
     draw()}
@@ -378,11 +376,17 @@ const dayKey=d=>new Date(d).toDateString();
 function dayTitle(k){const d=new Date(k),n=Math.round((d-new Date(new Date().toDateString()))/864e5);
   return(n===0?'Today · ':n===1?'Tomorrow · ':'')+d.toLocaleDateString('en-US',{weekday:'long'})+' · '+d.toLocaleDateString('en-US',{month:'long',day:'numeric'})}
 const artCacheKey=t=>'tzart_'+encodeURIComponent(String(t||'').toLowerCase());const artLookups={};
-async function extArtLookup(title,art){if(!title||!art||!art.isConnected)return;const k=artCacheKey(title);let id=null;try{id=localStorage[k]||null}catch(e){}
-  if(id&&id!=='x'){const im=el('img');im.alt='';im.onerror=()=>im.remove();im.onload=()=>{art.classList.remove('noart');art.append(im)};im.src=img(id,240);return}
-  if(id==='x')return;
+async function extArtLookup(title,art){if(!title||!art||!art.isConnected)return;const k=artCacheKey(title),k2=k+'|s';
+  const show=u=>{const im=el('img');im.alt='';im.onerror=()=>im.remove();im.onload=()=>{art.classList.remove('noart');art.append(im)};im.src=u};
+  let id=null,poster=null;try{id=localStorage[k]||null;poster=localStorage[k2]||null}catch(e){}
+  if(id&&id!=='x'){show(img(id,240));return}
+  if(poster&&poster!=='x'){show(poster);return}
+  const trySeerr=()=>{ if(poster==='x'||!art.isConnected)return;
+    if(!artLookups[k2])artLookups[k2]=sr('SeerrSearch?query='+encodeURIComponent(title)).then(d=>{const it=(d.items||[])[0],u=(it&&it.posterUrl)||'';try{localStorage[k2]=u||'x'}catch(e){}return u||null}).catch(()=>null);
+    artLookups[k2].then(u=>{if(u&&art.isConnected)show(u)})};
+  if(id==='x'){trySeerr();return}
   if(!artLookups[k])artLookups[k]=api(`/Users/${auth.userId}/Items?searchTerm=${encodeURIComponent(title)}&Recursive=true&IncludeItemTypes=Series,Movie&Limit=1&Fields=ImageTags`).then(d=>{const it=(d.Items||[])[0],has=!!(it&&it.ImageTags&&it.ImageTags.Primary);try{localStorage[k]=has?it.Id:'x'}catch(e){}return has?it.Id:null}).catch(()=>null);
-  const res=await artLookups[k];if(res&&art.isConnected){const im=el('img');im.alt='';im.onerror=()=>im.remove();im.onload=()=>{art.classList.remove('noart');art.append(im)};im.src=img(res,240)}}
+  artLookups[k].then(res=>{if(res&&art.isConnected)show(img(res,240));else trySeerr()})}
 function pCard(src,title,lines,fn,noExt){const b=el('button','card');b.style.cssText='--w:120px;--h:170px';const art=el('div','art');art.dataset.initial=(String(title||'?').trim().charAt(0)||'?').toUpperCase();
   const list=Array.isArray(src)?src.filter(Boolean).slice():(src?[src]:[]);
   const fail=()=>{art.classList.add('noart');if(!noExt)extArtLookup(title,art)};
