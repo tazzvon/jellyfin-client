@@ -126,6 +126,15 @@ async function downloadAsset(asset, dest) {
   return hash.digest('hex');
 }
 
+function binOnPath(name) {
+  const dirs = (process.env.PATH || '').split(':').concat(['/usr/bin', '/bin', '/usr/local/bin']);
+  for (const d of dirs) {
+    if (!d) continue;
+    try { const p = path.join(d, name); fs.accessSync(p, fs.constants.X_OK); return p; } catch (e) {}
+  }
+  return null;
+}
+
 function findSetuidPkexec() {
   for (const p of ['/usr/bin/pkexec', '/bin/pkexec']) {
     try {
@@ -136,17 +145,53 @@ function findSetuidPkexec() {
   return null;
 }
 
-async function elevate(cmd, args) {
-  const pk = findSetuidPkexec();
-  if (pk) {
-    try { await runCmd(pk, [cmd, ...args]); return; } catch (e) {
-      if (!/setuid|not authorized|dismissed|No such file|not found/i.test(String(e && e.message || e))) throw e;
+function makeAskpass(dir) {
+  for (const [bin, args] of [['zenity', '--password --title="FrogFin update"'], ['yad', '--password --title="FrogFin update"'], ['kdialog', '--password "FrogFin update"']]) {
+    const b = binOnPath(bin);
+    if (b) {
+      const f = path.join(dir, 'askpass.sh');
+      fs.writeFileSync(f, '#!/bin/sh\nexec "' + b + '" ' + args + '\n', { mode: 0o700 });
+      return f;
     }
   }
-  try { await runCmd('sudo', ['-n', 'true']); } catch (e) {
-    throw new Error('Could not elevate to install the package: pkexec is not setuid on this system and passwordless sudo is not available. Run this in a terminal instead: sudo ' + cmd + ' ' + args.join(' '));
+  return null;
+}
+
+function shQuote(a) {
+  return /^[A-Za-z0-9@%_+=:.,\/-]+$/.test(a) ? a : "'" + String(a).replace(/'/g, "'\\''") + "'";
+}
+
+async function elevate(cmd, args) {
+  // 1) passwordless sudo
+  try {
+    await runCmd('sudo', ['-n', 'true']);
+    await runCmd('sudo', ['-n', cmd, ...args]);
+    return;
+  } catch (e) {}
+  // 2) pkexec when it is actually setuid root (polkit prompt)
+  const pk = findSetuidPkexec();
+  if (pk) {
+    try { await runCmd(pk, [cmd, ...args]); return; } catch (e) {}
   }
-  await runCmd('sudo', ['-n', cmd, ...args]);
+  const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'frogfin-elev-'));
+  // 3) graphical password prompt through sudo -A
+  const ask = makeAskpass(tmp);
+  if (ask) {
+    try {
+      await runCmd('sudo', ['-A', cmd, ...args], { env: Object.assign({}, process.env, { SUDO_ASKPASS: ask }) });
+      return;
+    } catch (e) {}
+  }
+  // 4) open a real terminal window running sudo (user types the password there)
+  const term = ['gnome-terminal', 'kgx', 'x-terminal-emulator', 'mate-terminal', 'xfce4-terminal', 'konsole', 'qterminal', 'tilix'].map(binOnPath).find(Boolean);
+  if (term) {
+    const script = path.join(tmp, 'install.sh');
+    fs.writeFileSync(script, '#!/bin/sh\nsudo ' + [cmd, ...args].map(shQuote).join(' ') + '\necho\nread -n1 -p "Press any key to close..."\n', { mode: 0o700 });
+    const base = path.basename(term);
+    const targs = /gnome-terminal|kgx/.test(base) ? ['--', 'sh', script] : ['-e', 'sh ' + shQuote(script)];
+    try { await runCmd(term, targs); return; } catch (e) {}
+  }
+  throw new Error('Could not elevate to install the package. Run this in a terminal instead: sudo ' + cmd + ' ' + args.map(shQuote).join(' '));
 }
 
 async function doUpdateInstall() {
@@ -186,7 +231,6 @@ async function doUpdateInstall() {
     setTimeout(() => { app.relaunch(); app.exit(0); }, 1200);
   } catch (e) {
     let msg = e.message || String(e);
-    if (/pkexec|No such file|not found/i.test(msg) && FLAVOR === 'deb') msg += ' (pkexec is required to install the package)';
     sendMsg({ type: 'updateError', error: msg });
   }
 }
