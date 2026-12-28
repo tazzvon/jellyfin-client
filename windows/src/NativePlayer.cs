@@ -16,9 +16,9 @@ internal sealed class NativePlayer : IDisposable
     private readonly string _version;
     private readonly string? _mpv;
     private Process? _proc;
-    private NamedPipeServerStream? _pipe;
+    private NamedPipeClientStream? _pipe;
     private StreamWriter? _wr;
-    private Task? _pipeWait;
+    private string _stderr = "";
     private CancellationTokenSource? _cts;
     private volatile bool _stopping;
     private bool _ended;
@@ -81,15 +81,6 @@ internal sealed class NativePlayer : IDisposable
         _pipeName = "frogfin-mpv-" + Environment.ProcessId + "-" + DateTime.UtcNow.Ticks;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
-        try
-        {
-            _pipe = new NamedPipeServerStream(_pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
-        }
-        catch (Exception ex)
-        {
-            SendEv("error", ex.Message);
-            return;
-        }
         var args = new List<string>
         {
             "--no-terminal", "--force-window=yes", "--fullscreen", "--osc=yes", "--keep-open=no",
@@ -111,20 +102,21 @@ internal sealed class NativePlayer : IDisposable
         args.Add("--");
         args.Add(Str(p, "url") ?? "");
 
-        var psi = new ProcessStartInfo { FileName = _mpv, UseShellExecute = false, CreateNoWindow = true };
+        var psi = new ProcessStartInfo { FileName = _mpv, UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
         foreach (var a in args) psi.ArgumentList.Add(a);
         try
         {
             _proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+            _proc.ErrorDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stderr = (_stderr + "\n" + e.Data); if (_stderr.Length > 8000) _stderr = _stderr.Substring(_stderr.Length - 4000); } };
             _proc.Exited += OnExited;
             _proc.Start();
+            _proc.BeginErrorReadLine();
         }
         catch (Exception ex)
         {
             SendEv("error", ex.Message);
             return;
         }
-        _pipeWait = _pipe.WaitForConnectionAsync(ct);
         _ = Task.Run(() => IpcLoop(ct), ct);
     }
 
@@ -139,7 +131,12 @@ internal sealed class NativePlayer : IDisposable
         {
             _ended = true;
             if (code == 0) SendEv("eof");
-            else SendEv("error", "mpv exited " + code);
+            else
+            {
+                string tail; lock (this) tail = _stderr.Trim();
+                var last = tail.Length > 0 ? " - " + tail.Split('\n')[^1] : "";
+                SendEv("error", "mpv exited " + code + last);
+            }
         }
     }
 
@@ -147,12 +144,26 @@ internal sealed class NativePlayer : IDisposable
     {
         try
         {
-            if (_pipe == null || _pipeWait == null) return;
-            using var ctr = ct.Register(() => { try { _pipe?.Dispose(); } catch { } });
-            await _pipeWait.ConfigureAwait(false);
-            if (ct.IsCancellationRequested) return;
-            var rd = new StreamReader(_pipe, Encoding.UTF8, false, 8192, true);
-            var wr = new StreamWriter(_pipe, new UTF8Encoding(false)) { AutoFlush = true };
+            NamedPipeClientStream? cl = null;
+            for (int i = 0; i < 80 && !ct.IsCancellationRequested; i++)
+            {
+                NamedPipeClientStream c;
+                try { c = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous); }
+                catch { break; }
+                try
+                {
+                    await c.ConnectAsync(250, ct).ConfigureAwait(false);
+                    cl = c;
+                    break;
+                }
+                catch { try { c.Dispose(); } catch { } }
+                try { await Task.Delay(120, ct).ConfigureAwait(false); } catch { break; }
+            }
+            if (cl == null || ct.IsCancellationRequested) { try { cl?.Dispose(); } catch { } return; }
+            lock (this) { _pipe = cl; }
+            using var ctr = ct.Register(() => { try { cl.Dispose(); } catch { } });
+            var rd = new StreamReader(cl, Encoding.UTF8, false, 8192, true);
+            var wr = new StreamWriter(cl, new UTF8Encoding(false)) { AutoFlush = true };
             lock (this) { _wr = wr; }
             wr.WriteLine("{\"command\":[\"observe_property\",1,\"time-pos\"]}");
             wr.WriteLine("{\"command\":[\"observe_property\",2,\"duration\"]}");
