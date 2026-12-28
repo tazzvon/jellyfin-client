@@ -40,7 +40,7 @@ const recentKey=()=>'tzrecent_'+(auth.userId||'anon');
 function recall(){try{return JSON.parse(localStorage[recentKey()]||localStorage.tzrecent||'[]')}catch{return[]}}
 function addRecent(c){const l=recall().filter(x=>x.id!==c.id);l.unshift({id:c.id,name:c.name||'',num:c.num||''});try{localStorage[recentKey()]=JSON.stringify(l.slice(0,12))}catch{}}
 function jumpGuide(id){G.jump=id;G.pin=id;G.jumpProg=null;side(true);mark($('[data-ic=home]'));guide()}
-function channelSearchDialog(c){const fav=!!c.UserData?.IsFavorite;tzModal({title:c.Name,sub:c.ChannelNumber?('Channel '+c.ChannelNumber):'',actions:[{label:'Watch channel',primary:true,fn:()=>{closeTz();play(c.Id)}},{label:'Go to guide',fn:()=>{closeTz();jumpGuide(c.Id)}},{label:fav?'\u2665 Favorited':'\u2661 Favorite',fn:async()=>{try{const on=!fav;await api(`/Users/${auth.userId}/FavoriteItems/${c.Id}`,null,on?'POST':'DELETE');c.UserData=c.UserData||{};c.UserData.IsFavorite=on;closeTz()}catch(e){fail(e)}}},{label:'Close',fn:closeTz}]})}
+function channelSearchDialog(c){const fav=!!c.UserData?.IsFavorite;tzModal({title:c.Name,sub:c.ChannelNumber?('Channel '+c.ChannelNumber):'',actions:[{label:'Watch channel',primary:true,fn:()=>{closeTz();play(c.Id)}},{label:'Go to guide',fn:()=>{closeTz();jumpGuide(c.Id)}},{label:fav?'Unfavorite':'Favorite',fn:async()=>{try{const on=!fav;await api(`/Users/${auth.userId}/FavoriteItems/${c.Id}`,null,on?'POST':'DELETE');c.UserData=c.UserData||{};c.UserData.IsFavorite=on;closeTz()}catch(e){fail(e)}}},{label:'Close',fn:closeTz}]})}
 function jumpProgram(id,pid,st){G.jump=id;G.pin=id;G.jumpProg=pid;if(st){G.viewMs=Math.floor((Date.parse(st)-36e5)/18e5)*18e5;G.wkOff=weekOffFor(G.viewMs)}side(true);mark($('[data-ic=home]'));guide()}
 async function home(){
   $('#stage').classList.remove('guidebg');$('h1').textContent='Home';
@@ -196,12 +196,9 @@ function episodes(it){const box=page(it.title);
       grid(box,g.map(x=>{const played=!!x.UserData?.Played,pct=x.UserData?.PlayedPercentage,se=`S${x.ParentIndexNumber??'?'} E${x.IndexNumber??'?'}`;
         const rds=dayShort(x.DateCreated);return{id:x.Id,art:it.id,type:'Episode',title:x.Name,sub:`${se}${rds?' · '+rds:''}${!played&&pct?' · '+Math.round(pct)+'%':''}`,watched:played,pct:played?null:pct,raw:x,onClick:()=>episodeDialog(x,()=>episodes(it))}}))});
     if(!eps.length)box.append(el('p','','No episodes in this series.'))}).catch(fail)}
-function search(scope='global'){const box=page('Search'),bar=el('div','sbar row'),q=el('input'),sw=el('div','scope'),chips=el('div','row chips'),out=el('div');
-  q.id='q';bar.append(q,sw);box.append(bar,chips,out);let t,n=0,tab='all',cats=[],chans;
-  const gb=el('button','tab'),lb=el('button','tab');sw.append(gb,lb);
-  const label=()=>{gb.textContent='Global';lb.textContent='Guide';gb.classList.toggle('on',scope==='global');lb.classList.toggle('on',scope==='guide');q.placeholder=scope==='guide'?'Type to search the guide':'Search channels, series, movies and programs'};
-  gb.onclick=()=>{if(scope!=='global'){scope='global';label();run()}};
-  lb.onclick=()=>{if(scope!=='guide'){scope='guide';label();run()}};
+function search(){const box=page('Search'),bar=el('div','sbar row'),q=el('input'),chips=el('div','row chips'),out=el('div');
+  q.id='q';bar.append(q);box.append(bar,chips,out);let t,n=0,tab='all',cats=[],chans;
+  const label=()=>{q.placeholder='Search channels, series, movies and programs'};
   function draw(){const live=cats.filter(c=>c.cards.length),total=live.reduce((a,c)=>a+c.cards.length,0);if(!live.some(c=>c.name===tab))tab='all';
     chips.replaceChildren();out.replaceChildren();
     [['all','All',total],...live.map(c=>[c.name,c.name,c.cards.length])].forEach(([k,name,count])=>{const b=el('button','tab'+(k===tab?' on':''),`${name}: ${count}`);b.onclick=()=>{tab=k;draw()};chips.append(b)});
@@ -211,7 +208,7 @@ function search(scope='global'){const box=page('Search'),bar=el('div','sbar row'
   function sonarr(x){const c=pCard(x.posterUrl,x.title,[[x.year,x.network].filter(Boolean).join(' · '),x.subscribed?'Subscribed':'SONARR']);
     c.onclick=()=>tzConfirm(x.subscribed?'Unsubscribe?':'Subscribe?',`${x.subscribed?'Unsubscribe from':'Subscribe to'} ${x.title}?`,x.subscribed?'Unsubscribe':'Subscribe',async()=>{
       try{await sr(`${x.subscribed?'Unsubscribe':'Subscribe'}/${x.id}`,{});x.subscribed=!x.subscribed;c.lastChild.textContent=x.subscribed?'Subscribed':'SONARR';tzNote(x.title,x.subscribed?'Subscribed.':'Unsubscribed.')}catch(e){fail(e)}});return c}
-  async function run(){const term=q.value.trim(),k=++n,guideOnly=scope==='guide';if(!term){cats=[];return draw()}
+  async function run(){const term=q.value.trim(),k=++n,guideOnly=false;if(!term){cats=[];return draw()}
     const u=auth.userId,enc=encodeURIComponent(term),low=term.toLowerCase();
     const items=(type,limit=30)=>api(`/Users/${u}/Items?Recursive=true&IncludeItemTypes=${type}&Limit=${limit}&searchTerm=${enc}&Fields=ProductionYear,ChannelInfo`).then(d=>d.Items);
     const safe=p=>p.catch(e=>(console.warn(e),[])),lib=x=>()=>card(item(x),120,170);
@@ -267,7 +264,7 @@ async function programDialog(g,c,b,live,seriesByName){{const s0=Date.parse(g.Sta
   if(rec){acts.push({label:'Recording',fn:()=>{closeTz()}})}
   else acts.push({label:'Record',primary:!live,fn:async()=>{try{await api('/LiveTv/Timers',await api('/LiveTv/Timers/Defaults?ProgramId='+g.Id));timersDrop();b.classList.add('rec');closeTz()}catch(e){fail(e)}}});
   if(g.IsSeries)acts.push(stRule?{label:'Edit series rule',fn:()=>{closeTz();seriesDialog(g,c,b,stRule)}}:{label:'Record series',fn:()=>seriesDialog(g,c,b,null)});
-  acts.push({label:c.UserData?.IsFavorite?'♥ Favorited':'♡ Favorite',fn:async()=>{try{const on=!c.UserData?.IsFavorite;await api(`/Users/${auth.userId}/FavoriteItems/${c.Id}`,null,on?'POST':'DELETE');c.UserData=c.UserData||{};c.UserData.IsFavorite=on;closeTz();guide()}catch(e){fail(e)}}});
+  acts.push({label:c.UserData?.IsFavorite?'Unfavorite':'Favorite',fn:async()=>{try{const on=!c.UserData?.IsFavorite;await api(`/Users/${auth.userId}/FavoriteItems/${c.Id}`,null,on?'POST':'DELETE');c.UserData=c.UserData||{};c.UserData.IsFavorite=on;closeTz();guide()}catch(e){fail(e)}}});
   acts.push({label:'Close',fn:closeTz});
   tzModal({title:g.Name,sub,desc:g.EpisodeTitle?`${g.EpisodeTitle} — ${g.Overview||''}`:g.Overview,image:img(g.ImageTags?.Primary?g.Id:c.Id,420),actions:acts});}
 const DAYSETS=[['Every day',['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']],['Weekdays',['Monday','Tuesday','Wednesday','Thursday','Friday']],['Weekends',['Saturday','Sunday']]];
