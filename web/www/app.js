@@ -534,8 +534,11 @@ function sCard(it){const can=it.state==='request'||it.state==='failed';
   const st=el('p','',can?String(it.year||''):it.phase||it.state||'');b.append(art,el('p','',it.title),st);
   b.onclick=()=>seerrDetail(it,st);return b}
 function tile(title,text,fn){const b=el('button','tile',title),t=el('small','',text);b.append(t);b.onclick=fn;return b}
-function browse(row,title){const box=page(title),back=el('button','tab','Back'),list=el('div'),more=el('button','tab','Load more');back.onclick=requested;box.append(back,list,more);let n=1;
-  const load=()=>sr(`SeerrDiscover?row=${row}&page=${n}`).then(d=>{const items=d.items||[];for(let i=0;i<items.length;i+=7){const r=el('div','row');items.slice(i,i+7).forEach(x=>r.append(sCard(x)));list.append(r)}n++;more.hidden=!items.length}).catch(fail);
+function browse(row,title){const box=page(title),back=el('button','tab','Back'),list=el('div'),more=el('button','tab','Load more'),pills=el('div','browsepills');back.onclick=requested;let cur=row==='movies'?'movies_available':row,n=1;
+  const mk=(label,key)=>{const b=el('button','pill'+(key===cur?' on':''),label);b.onclick=()=>{if(cur===key)return;cur=key;n=1;list.innerHTML='';more.hidden=false;[...pills.children].forEach(c=>c.classList.toggle('on',c===b));load()};return b};
+  if(row==='movies')pills.append(mk('Available','movies_available'),mk('Coming Soon','movies_coming'));
+  box.append(back,pills,list,more);
+  const load=()=>sr(`SeerrDiscover?row=${cur}&page=${n}`).then(d=>{const items=d.items||[];for(let i=0;i<items.length;i+=7){const r=el('div','row');items.slice(i,i+7).forEach(x=>r.append(sCard(x)));list.append(r)}n++;more.hidden=!items.length}).catch(fail);
   more.onclick=load;load()}
 let reqSeen={},reqMilestone={},reqInit=false,reqPollTimer=null,toastQ=[],toastBusy=false;
 function toastKind(ph){const l=(ph||'').toLowerCase();if(l.includes('fail')||l.includes('missing')||l.includes('not in ')||l.includes('not monitored'))return 'bad';if(l.includes('waiting')||l.includes('searching')||l.includes('stalled')||l.includes('queued')||l.includes('paused'))return 'wait';return 'ok'}

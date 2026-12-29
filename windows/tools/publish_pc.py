@@ -3,7 +3,7 @@
 import pathlib, subprocess, shutil, sys, zipfile, os
 
 BASE = pathlib.Path(__file__).resolve().parent.parent
-VERSION = "0.1.61"
+VERSION = "0.1.62"
 subprocess.run([sys.executable, str(BASE / "tools" / "prepare_assets.py")], check=True)
 dotnet = os.environ.get("DOTNET") or shutil.which("dotnet")
 if not dotnet:

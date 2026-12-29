@@ -274,3 +274,8 @@ h2{font-size:24px}h2:before{content:"";display:inline-block;width:4px;height:22p
 
 
 .segrid{display:flex;flex-wrap:wrap;gap:16px 14px;padding:6px 5px 14px}
+
+.browsepills{display:flex;gap:10px;margin:2px 0 16px}
+.browsepills .pill{padding:9px 22px;border:0;border-radius:999px;background:#1A1F29;color:#C9D0DB;font:600 15px B;cursor:pointer}
+.browsepills .pill:hover{background:#232B38;color:#fff}
+.browsepills .pill.on{background:#35C9B4;color:#0E1116}
