@@ -85,6 +85,10 @@ class NativePlayer {
       this.cmd(['observe_property', 2, 'duration']);
       this.cmd(['observe_property', 3, 'pause']);
       this.cmd(['observe_property', 4, 'eof-reached']);
+      // Esc / Backspace in the mpv window end playback so the app returns to where the user came from
+      this.cmd(['keybind', 'ESC', 'quit']);
+      this.cmd(['keybind', 'BS', 'quit']);
+      this.cmd(['keybind', 'q', 'quit']);
       this.sendEvent({ ev: 'started' });
     });
     c.on('data', (d) => {
