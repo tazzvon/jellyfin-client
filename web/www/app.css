@@ -44,7 +44,7 @@ h2{font-size:24px}h2:before{content:"";display:inline-block;width:4px;height:22p
 #shade{left:0;top:540px;width:1280px;height:180px;background:linear-gradient(transparent,rgba(0,0,0,.9) 40%)}#shade:after{content:"";position:absolute;left:0;top:50px;width:100%;height:2px;background:#35C9B480}
 #oc{left:24px;top:600px;width:360px;color:#35C9B4;font:700 22px B;white-space:nowrap;overflow:hidden}#op{left:396px;top:600px;width:860px;font:600 22px B;color:#E8ECF2;white-space:nowrap;overflow:hidden}
 #track{left:24px;top:636px;width:1232px;height:4px;background:#ffffff40;pointer-events:auto;cursor:pointer}#track i{display:block;height:100%;width:0;background:#35C9B4}
-#oe{left:24px;top:646px}#or{right:48px;top:646px}#oh{left:24px;top:690px;color:#8C95A6}
+#oe{left:24px;top:646px}#or{right:48px;top:646px}#oh{left:24px;top:686px;pointer-events:auto;cursor:pointer;border:0;border-radius:999px;background:#1A2029;border:1px solid #2B3444;color:#E8ECF2;font:700 15px B;padding:8px 20px}#oh:hover{background:#35C9B4;border-color:#35C9B4;color:#0E1116}
 #btns button{position:absolute;top:648px;width:56px;height:56px;border:0;border-radius:28px;background:none;pointer-events:auto;cursor:pointer}#btns button:hover,#btns button:focus{background:#35C9B455;outline:0}#btns img{width:28px;height:28px}
 .tabs{display:flex;gap:10px;margin-bottom:10px}.tabs .tab{width:140px;height:32px;padding:0;background:#3f6293aa}.tabs .on{color:#35C9B4;background:#3f6293}
 .sch{width:790px}.sch h2{font-size:18px;color:#35C9B4}.sch h2:before{display:none}.sch .row{flex-wrap:wrap;gap:10px 30px}
