@@ -19,6 +19,7 @@ internal sealed class NativePlayer : IDisposable
     private NamedPipeClientStream? _pipe;
     private StreamWriter? _wr;
     private string _stderr = "";
+    private string _stdout = "";
     private CancellationTokenSource? _cts;
     private volatile bool _stopping;
     private bool _ended;
@@ -84,7 +85,7 @@ internal sealed class NativePlayer : IDisposable
         var logPath = Path.Combine(Path.GetTempPath(), "froggyfin-mpv.log");
         var args = new List<string>
         {
-            "--force-window=yes", "--fullscreen", "--osc=yes", "--keep-open=no",
+            "--no-config", "--force-window=yes", "--fullscreen", "--keep-open=no",
             "--input-ipc-server=" + @"\\.\pipe\" + _pipeName,
             "--log-file=" + logPath,
         };
@@ -96,23 +97,22 @@ internal sealed class NativePlayer : IDisposable
         AddOpt("--user-agent", "FroggyFin/" + _version);
         if (p.TryGetProperty("start", out var st) && st.ValueKind == JsonValueKind.Number && st.GetDouble() > 1)
             AddOpt("--start", st.GetDouble().ToString("0.###", CultureInfo.InvariantCulture));
-        if (p.TryGetProperty("live", out var lv) && lv.ValueKind == JsonValueKind.True)
-            args.Add("--cache=yes");
         if (p.TryGetProperty("ord", out var ord) && ord.ValueKind == JsonValueKind.Number && ord.GetInt32() > 0)
             AddOpt("--aid", ord.GetInt32().ToString(CultureInfo.InvariantCulture));
         AddOpt("--sub-file", Str(p, "subUrl"));
-        args.Add("--");
         args.Add(Str(p, "url") ?? "");
 
-        var psi = new ProcessStartInfo { FileName = _mpv, UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        var psi = new ProcessStartInfo { FileName = _mpv, UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
         foreach (var a in args) psi.ArgumentList.Add(a);
         try
         {
             _proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
             _proc.ErrorDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stderr = (_stderr + "\n" + e.Data); if (_stderr.Length > 8000) _stderr = _stderr.Substring(_stderr.Length - 4000); } };
+            _proc.OutputDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stdout = (_stdout + "\n" + e.Data); if (_stdout.Length > 8000) _stdout = _stdout.Substring(_stdout.Length - 4000); } };
             _proc.Exited += OnExited;
             _proc.Start();
             _proc.BeginErrorReadLine();
+            _proc.BeginOutputReadLine();
         }
         catch (Exception ex)
         {
@@ -135,7 +135,7 @@ internal sealed class NativePlayer : IDisposable
             if (code == 0) SendEv("eof");
             else
             {
-                string tail; lock (this) tail = _stderr.Trim();
+                string tail; lock (this) tail = (_stderr + "\n" + _stdout).Trim();
                 var last = tail.Length > 0 ? tail.Split('\n').LastOrDefault(l => l.Trim().Length > 0) ?? "" : "";
                 if (string.IsNullOrWhiteSpace(last))
                 {
