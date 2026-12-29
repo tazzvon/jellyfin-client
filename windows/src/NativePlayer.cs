@@ -136,22 +136,31 @@ internal sealed class NativePlayer : IDisposable
             else
             {
                 string tail; lock (this) tail = (_stderr + "\n" + _stdout).Trim();
-                var last = tail.Length > 0 ? tail.Split('\n').LastOrDefault(l => l.Trim().Length > 0) ?? "" : "";
-                if (string.IsNullOrWhiteSpace(last))
+                var lines = tail.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+                try
                 {
-                    try
+                    var lg = Path.Combine(Path.GetTempPath(), "froggyfin-mpv.log");
+                    if (File.Exists(lg))
                     {
-                        var lg = Path.Combine(Path.GetTempPath(), "froggyfin-mpv.log");
-                        if (File.Exists(lg))
-                        {
-                            var ll = File.ReadAllLines(lg);
-                            last = ll.LastOrDefault(l => l.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 || l.IndexOf("failed", StringComparison.OrdinalIgnoreCase) >= 0) ?? ll.LastOrDefault(l => l.Trim().Length > 0) ?? "";
-                        }
+                        var failCopy = Path.Combine(Path.GetTempPath(), "froggyfin-mpv-fail.log");
+                        try { File.Copy(lg, failCopy, true); } catch { }
+                        lines.AddRange(File.ReadAllLines(lg).Select(l => l.Trim()).Where(l => l.Length > 0));
                     }
-                    catch { }
                 }
-                last = (last ?? "").Trim();
-                if (last.Length > 180) last = last.Substring(last.Length - 180);
+                catch { }
+                // Prefer the actual error line over mpv's generic trailing "Exiting... (Fatal error)"
+                var meaningful = lines.Where(l => !l.Contains("Exiting...", StringComparison.OrdinalIgnoreCase)).ToList();
+                var last = meaningful.LastOrDefault(l =>
+                    l.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    l.IndexOf("failed", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    l.IndexOf("could not", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    l.IndexOf("cannot", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    l.IndexOf("invalid", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    l.IndexOf("unable", StringComparison.OrdinalIgnoreCase) >= 0)
+                    ?? meaningful.LastOrDefault() ?? lines.LastOrDefault() ?? "";
+                last = last.Trim();
+                if (last.Length > 200) last = last.Substring(0, 200);
                 SendEv("error", "mpv exited " + code + (last.Length > 0 ? " - " + last : ""));
             }
         }

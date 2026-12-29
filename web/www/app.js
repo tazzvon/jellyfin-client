@@ -137,7 +137,7 @@ const NAT={ok:false,supported:false,active:false,pos:0,duration:0,paused:false,s
     if(d.ev==='started'){NAT.started=true;return}
     if(d.ev==='error'){
       const id=NAT.id,o=NAT.opts,wasStarted=NAT.started;NAT.active=false;
-      if(!wasStarted&&id){const prev=Object.assign({},o||{});stop();if(!prev.nativeHls){play(id,Object.assign({},prev,{nativeHls:true}));return}NAT.ok=false;tzNote('Native playback unavailable',(d.error||'mpv failed to start')+'. Using the built-in player.');play(id,Object.assign({},prev,{nativeHls:false,noNative:true}));return}
+      if(!wasStarted&&id){const prev=Object.assign({},o||{});stop();if(!prev.nativeHls){play(id,Object.assign({},prev,{nativeHls:true}));return}NAT.ok=false;tzToast('NATIVE PLAYBACK','Using the built-in player',d.error||'mpv failed to start','wait');play(id,Object.assign({},prev,{nativeHls:false,noNative:true}));return}
       stop();tzNote('Playback failed',d.error||'mpv stopped');return;
     }
     if(d.ev==='eof'||d.ev==='stopped'){ if(!NAT.active)return; const ev=d.ev;NAT.active=false;nativeEnded(ev);return }
