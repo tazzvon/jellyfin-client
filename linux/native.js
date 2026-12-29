@@ -17,9 +17,10 @@ function binOnPath(name) {
 }
 
 class NativePlayer {
-  constructor(sendEvent, version) {
+  constructor(sendEvent, version, getWin) {
     this.sendEvent = sendEvent;
     this.version = version || '0';
+    this.getWin = getWin || null;
     this.mpv = binOnPath('mpv');
     this.proc = null;
     this.sock = null;
@@ -37,8 +38,17 @@ class NativePlayer {
     if (!this.mpv) { this.sendEvent({ ev: 'error', error: 'mpv is not installed (install the mpv package)' }); return; }
     const sock = path.join(os.tmpdir(), `frogfin-mpv-${process.pid}.sock`);
     try { fs.unlinkSync(sock); } catch (e) {}
-    const args = ['--no-terminal', '--force-window=yes', '--fullscreen', '--osc=yes', '--keep-open=no',
+    let xid = 0;
+    try {
+      const w = this.getWin && this.getWin();
+      if (w && !w.isDestroyed() && process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) {
+        const h = w.getNativeWindowHandle();
+        if (h && h.length >= 4) xid = h.readUInt32LE(0);
+      }
+    } catch (e) { xid = 0; }
+    const args = ['--no-terminal', '--force-window=yes', '--osc=yes', '--keep-open=no',
       '--input-ipc-server=' + sock, '--title=' + (p.title || 'FroggyFin'), '--user-agent=FroggyFin/' + this.version];
+    if (xid) args.push('--wid=' + xid); else args.push('--fullscreen');
     if (p.start && p.start > 1) args.push('--start=' + Number(p.start));
     if (p.live) args.push('--cache=yes');
     if (p.ord && p.ord > 0) args.push('--aid=' + Number(p.ord));

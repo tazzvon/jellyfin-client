@@ -59,7 +59,7 @@ async function hostConfig() {
 // ---------------------------------------------------------------- in-app updates (GitHub Releases)
 const sendMsg = (data) => { if (win && !win.isDestroyed()) win.webContents.send('host-message', data); };
 const { NativePlayer } = require('./native');
-const nativePlayer = new NativePlayer((ev) => sendMsg(Object.assign({ type: 'nativeEvent' }, ev)), VERSION);
+const nativePlayer = new NativePlayer((ev) => sendMsg(Object.assign({ type: 'nativeEvent' }, ev)), VERSION, () => win);
 let updateInfo = null;
 
 function verCmp(a, b) {

@@ -197,6 +197,7 @@ async function play(id,opts={}){
       if(!opts.nativeHls&&live&&m.Path&&/^https?:\/\//i.test(m.Path))nurl=m.Path;
       const ntitle=live?`${x.ChannelNumber?x.ChannelNumber+' ':''}${x.Name}`:(x.SeriesName?x.SeriesName+' · '+x.Name:x.Name);
       Object.assign(NAT,{active:true,started:false,pos:resume||0,duration:now.duration||0,paused:false,id,opts:Object.assign({},opts,{maxBitrate:maxBr,startTicks:opts.startTicks})});
+      playerLoad(false);player.hidden=true;
       try{(window.chrome&&window.chrome.webview).postMessage({type:'nativePlay',url:nurl,title:ntitle,start:resume||0,live:!!live,ord,subUrl})}catch(e){}
       api('/Sessions/Playing',session).catch(console.error);setupNext(x);return;
     }
