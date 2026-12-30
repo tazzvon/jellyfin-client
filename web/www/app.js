@@ -118,7 +118,7 @@ function startTs(url){
   const cfg=Object.assign({enableWorker:true,enableStashBuffer:true,stashInitialSize:1024,lazyLoad:false,deferLoadAfterSourceOpen:false,autoCleanupSourceBuffer:true,autoCleanupMaxBackwardDuration:60,autoCleanupMinBackwardDuration:20,liveBufferLatencyChasing:true,liveBufferLatencyMaxLatency:20,liveBufferLatencyMinRemain:10,fixAudioTimestampGap:true,statisticsInfoReportInterval:1000},window.__tsCfg||{});
   const p=mpegts.createPlayer({type:'mpegts',isLive:true,url},cfg);
   mts=p;DIAG.lastDataAt=Date.now();DIAG.lastRs=0;
-  p.on(mpegts.Events.MEDIA_INFO,(d)=>{if(p!==mts||!now)return;now.tsInfo=d||null;diag('ts media '+(d&&d.videoCodec||'')+' '+(d&&d.width||0)+'x'+(d&&d.height||0)+' '+(d&&d.fps||0)+'fps')});
+  p.on(mpegts.Events.MEDIA_INFO,(d)=>{if(p!==mts||!now)return;const prev=now.tsInfo;now.tsInfo=d||null;diag('ts media '+(d&&d.videoCodec||'')+' '+(d&&d.width||0)+'x'+(d&&d.height||0)+' '+(d&&d.fps||0)+'fps');if(prev&&d&&d.width&&prev.width&&(d.width!==prev.width||d.height!==prev.height))diag('ts resolution change '+prev.width+'x'+prev.height+' -> '+d.width+'x'+d.height,'EV')});
   p.on(mpegts.Events.STATISTICS_INFO,(d)=>{if(p!==mts||!now)return;if(d&&d.speed>0){now.tsSpeedKBps=d.speed;DIAG.lastDataAt=Date.now()}});
   p.on(mpegts.Events.LOADING_COMPLETE,()=>{if(p!==mts||!now)return;diag('ts source closed by server (loading_complete)','EV')});
   p.on(mpegts.Events.ERROR,(t,detail)=>{if(p!==mts)return;tsFallback(t+': '+detail)});
@@ -274,8 +274,13 @@ function diagChipTick(){
 }
 setInterval(()=>{
   diagChipTick();
+  // source is delivering data again but the MSE player is stuck (e.g. Pluto changed rendition mid-stream):
+  // don't wait 14 s for the watchdog, reattach now
+  if(session&&now&&now.live&&now.hlsKind==='ts'&&!liveRecovering&&DIAG.stallStart&&video.readyState<3&&Date.now()-DIAG.stallStart>2500&&Date.now()-DIAG.lastDataAt<1200&&Date.now()-lastSoftAt>6000){
+    diag('data arriving but player stuck — reattaching','EV');softReattach();
+  }
   if(diagOn()&&Date.now()-DIAG.lastHB>=5000){
-    if(now&&session){const hbNow=Date.now(),t=video.currentTime||0,rs=video.readyState;if(DIAG.lastT!=null&&DIAG.lastTAt&&DIAG.lastRs>=3&&rs>=3){const wall=(hbNow-DIAG.lastTAt)/1000,dt=t-DIAG.lastT;if(dt-wall>3)diag('position jump +'+(dt-wall).toFixed(1)+'s (live-edge catch-up)')}DIAG.lastT=t;DIAG.lastTAt=hbNow;DIAG.lastRs=rs;DIAG.lastHB=hbNow;try{diag('hb '+(now.hlsKind||'native')+' t='+t.toFixed(1)+' rs='+rs+' buf='+diagBufAhead().toFixed(1)+' stalls='+DIAG.stalls+' st='+Math.round(DIAG.stallMs||0)+'ms'+(now.hlsKind==='ts'&&now.tsSpeedKBps!=null?' spd='+Math.round(now.tsSpeedKBps)+'KB/s':''))}catch(e){}}
+    if(now&&session){const hbNow=Date.now(),t=video.currentTime||0,rs=video.readyState;if(DIAG.lastT!=null&&DIAG.lastTAt&&DIAG.lastRs>=3&&rs>=3){const wall=(hbNow-DIAG.lastTAt)/1000,dt=t-DIAG.lastT;if(dt-wall>3)diag('position jump +'+(dt-wall).toFixed(1)+'s (live-edge catch-up)')}DIAG.lastT=t;DIAG.lastTAt=hbNow;DIAG.lastRs=rs;DIAG.lastHB=hbNow;try{diag('hb '+(now.hlsKind||'native')+' t='+t.toFixed(1)+' rs='+rs+' buf='+diagBufAhead().toFixed(1)+' stalls='+DIAG.stalls+' st='+Math.round(DIAG.stallMs||0)+'ms'+(now.hlsKind==='ts'?' spd='+(Date.now()-DIAG.lastDataAt<2500?Math.round(now.tsSpeedKBps||0):0)+'KB/s':''))}catch(e){}}
     else if(liveRecovering){DIAG.lastHB=Date.now();diag('hb retune in progress attempt '+liveRetry)}
   }
 },500);
