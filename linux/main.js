@@ -164,52 +164,91 @@ function findSetuidPkexec() {
   return null;
 }
 
+function updLog(line) {
+  try { fs.appendFileSync(path.join(app.getPath('userData'), 'update.log'), new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
+}
+
 function makeAskpass(dir) {
-  for (const [bin, args] of [['zenity', '--password --title="FroggyFin update"'], ['yad', '--password --title="FroggyFin update"'], ['kdialog', '--password "Enter your password to update FroggyFin:" --title "FroggyFin update"']]) {
+  const out = [];
+  const add = (bin, args) => {
     const b = binOnPath(bin);
-    if (b) {
-      const f = path.join(dir, 'askpass.sh');
-      fs.writeFileSync(f, '#!/bin/sh\nexec "' + b + '" ' + args + '\n', { mode: 0o700 });
-      return f;
-    }
-  }
-  return null;
+    if (!b) return;
+    const f = path.join(dir, 'askpass-' + bin + '.sh');
+    fs.writeFileSync(f, '#!/bin/sh\nexec ' + shQuote(b) + ' ' + args + '\n', { mode: 0o700 });
+    out.push(f);
+  };
+  add('zenity', '--password --title="FroggyFin update"');
+  add('yad', '--password --title="FroggyFin update"');
+  add('kdialog', '--password "Enter your password to install the FroggyFin update:" --title "FroggyFin update"');
+  add('ksshaskpass', '"Password to install the FroggyFin update:"');
+  add('lxqt-openssh-askpass', '"Password to install the FroggyFin update:"');
+  add('ssh-askpass', '"Password to install the FroggyFin update:"');
+  add('x11-ssh-askpass', '"Password to install the FroggyFin update:"');
+  return out;
 }
 function shQuote(a) {
   return /^[A-Za-z0-9@%_+=:.,\/-]+$/.test(a) ? a : "'" + String(a).replace(/'/g, "'\\''") + "'";
 }
+function absProg(name) {
+  if (/^\//.test(name)) return name;
+  return binOnPath(name) || name;
+}
+async function waitForFile(p, ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (fs.existsSync(p)) return true;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
+}
 
-async function elevate(cmd, args) {
+// argv: the full command line to run as root (argv[0] may be an absolute path).
+async function elevate(argv) {
+  const errs = [];
   // 1) passwordless sudo
-  try {
-    await runCmd('sudo', ['-n', 'true']);
-    await runCmd('sudo', ['-n', cmd, ...args]);
-    return;
-  } catch (e) {}
-  // 2) pkexec when it is actually setuid root (polkit prompt)
+  try { await runCmd('sudo', ['-n', 'true']); await runCmd('sudo', ['-n', ...argv]); return; } catch (e) { errs.push('sudo -n: ' + e.message); }
+  // 2) pkexec when it is actually setuid root (polkit password dialog); pkexec wants the full program path
   const pk = findSetuidPkexec();
   if (pk) {
-    try { await runCmd(pk, [cmd, ...args]); return; } catch (e) {}
-  }
+    try { await runCmd(pk, [absProg(argv[0]), ...argv.slice(1)]); return; } catch (e) { errs.push('pkexec: ' + e.message); }
+  } else errs.push('pkexec unavailable');
   const tmp = fs.mkdtempSync(path.join(app.getPath('temp'), 'frogfin-elev-'));
-  // 3) graphical password prompt through sudo -A
-  const ask = makeAskpass(tmp);
-  if (ask) {
-    try {
-      await runCmd('sudo', ['-A', cmd, ...args], { env: Object.assign({}, process.env, { SUDO_ASKPASS: ask }) });
-      return;
-    } catch (e) {}
-  }
-  // 4) open a real terminal window running sudo (user types the password there)
+  // 3) graphical password prompt through sudo -A with an askpass helper
+  if (process.env.DISPLAY || process.env.WAYLAND_DISPLAY) {
+    for (const ask of makeAskpass(tmp)) {
+      try {
+        await runCmd('sudo', ['-A', ...argv], { env: Object.assign({}, process.env, { SUDO_ASKPASS: ask }) });
+        return;
+      } catch (e) { errs.push(path.basename(ask) + ': ' + e.message); }
+    }
+  } else errs.push('no graphical session for askpass');
+  // 4) open a real terminal window running sudo; wait until the script has actually run the command
   const term = ['gnome-terminal', 'kgx', 'x-terminal-emulator', 'mate-terminal', 'xfce4-terminal', 'konsole', 'qterminal', 'tilix'].map(binOnPath).find(Boolean);
   if (term) {
+    const status = path.join(tmp, 'status');
+    const outlog = path.join(tmp, 'out.log');
+    const inner = argv.map(shQuote).join(' ') + ' > ' + shQuote(outlog) + ' 2>&1; echo $? > ' + shQuote(status);
     const script = path.join(tmp, 'install.sh');
-    fs.writeFileSync(script, '#!/bin/sh\nsudo ' + [cmd, ...args].map(shQuote).join(' ') + '\necho\nread -n1 -p "Press any key to close..."\n', { mode: 0o700 });
+    fs.writeFileSync(script,
+      '#!/bin/sh\n' +
+      'sudo /bin/sh -c ' + shQuote(inner) + '\n' +
+      'rc=$?\n' +
+      '[ -f ' + shQuote(status) + ' ] || echo "$rc" > ' + shQuote(status) + '\n' +
+      'echo\ncat ' + shQuote(outlog) + ' 2>/dev/null\necho\n' +
+      'printf "Press Enter to close..."\nread _x\n', { mode: 0o700 });
     const base = path.basename(term);
-    const targs = /gnome-terminal|kgx/.test(base) ? ['--', 'sh', script] : ['-e', 'sh ' + shQuote(script)];
-    try { await runCmd(term, targs); return; } catch (e) {}
-  }
-  throw new Error('Could not elevate to install the package. Run this in a terminal instead: sudo ' + cmd + ' ' + args.map(shQuote).join(' '));
+    const targs = /gnome-terminal|kgx/.test(base) ? ['--', '/bin/sh', script] : ['-e', '/bin/sh ' + shQuote(script)];
+    try { await runCmd(term, targs); } catch (e) { errs.push('terminal: ' + e.message); }
+    if (await waitForFile(status, 5 * 60 * 1000)) {
+      let code = '', tail = '';
+      try { code = fs.readFileSync(status, 'utf8').trim(); } catch (e) {}
+      if (code === '0') return;
+      try { tail = fs.readFileSync(outlog, 'utf8').trim().split('\n').filter(Boolean).slice(-3).join(' '); } catch (e) {}
+      errs.push('terminal command failed (exit ' + (code || '?') + ') ' + tail);
+    } else errs.push('terminal: waited for the password/install to finish and gave up');
+  } else errs.push('no terminal emulator found');
+  updLog('elevation failed: ' + errs.join(' | '));
+  throw new Error('Could not install the update. ' + errs.slice(-2).join(' | '));
 }
 
 async function doUpdateInstall() {
@@ -227,20 +266,15 @@ async function doUpdateInstall() {
     if (digest.slice(7).toLowerCase() !== sha.toLowerCase()) throw new Error('SHA-256 check failed.');
 
     sendMsg({ type: 'updateProgress', phase: 'stage' });
+    const legacyRemove = /^froggyfin[_-]/i.test(asset.name || '') ? ' ; (apt-get remove -y frogfin >/dev/null 2>&1 || pacman -R --noconfirm frogfin >/dev/null 2>&1 || true)' : '';
     if (FLAVOR === 'deb') {
       const hasApt = fs.existsSync('/usr/bin/apt-get');
       sendMsg({ type: 'updateProgress', phase: 'install' });
-      const args = hasApt ? ['install', '-y', file] : ['-i', file];
-      await elevate(hasApt ? 'apt-get' : 'dpkg', args);
-      if (/^froggyfin_/i.test(asset.name || '')) {
-        try { await elevate('apt-get', ['remove', '-y', 'frogfin']); } catch (e) {}
-      }
+      const cmd = (hasApt ? 'apt-get install -y ' : 'dpkg -i ') + shQuote(file) + legacyRemove;
+      await elevate(['/bin/sh', '-c', cmd]);
     } else if (/\.pkg\.tar\.zst$/i.test(asset.name || '')) {
       sendMsg({ type: 'updateProgress', phase: 'install' });
-      await elevate('pacman', ['-U', '--noconfirm', file]);
-      if (/^froggyfin-/i.test(asset.name || '')) {
-        try { await elevate('pacman', ['-R', '--noconfirm', 'frogfin']); } catch (e) {}
-      }
+      await elevate(['/bin/sh', '-c', 'pacman -U --noconfirm ' + shQuote(file) + legacyRemove]);
     } else {
       const dir = path.join(tmp, 'src');
       fs.mkdirSync(dir, { recursive: true });
@@ -252,7 +286,7 @@ async function doUpdateInstall() {
       const pkg = fs.readdirSync(archDir).find((n) => n.endsWith('.pkg.tar.zst'));
       if (!pkg) throw new Error('makepkg did not produce a package.');
       sendMsg({ type: 'updateProgress', phase: 'install' });
-      await elevate('pacman', ['-U', '--noconfirm', path.join(archDir, pkg)]);
+      await elevate(['/bin/sh', '-c', 'pacman -U --noconfirm ' + shQuote(path.join(archDir, pkg))]);
     }
     sendMsg({ type: 'updateRestart' });
     setTimeout(() => { app.relaunch(); app.exit(0); }, 1200);
