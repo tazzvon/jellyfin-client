@@ -123,7 +123,7 @@ internal sealed class NativePlayer : IDisposable
             foreach (var extra in LaunchVariants[_attempt]) args.Add(extra);
         void AddOpt(string name, string? val)
         {
-            if (!string.IsNullOrEmpty(val)) { args.Add(name); args.Add(val!); }
+            if (!string.IsNullOrEmpty(val)) args.Add(name + "=" + val!);   // mpv requires --option=value on the command line
         }
         AddOpt("--title", _pTitle);
         AddOpt("--user-agent", "FroggyFin/" + _version);
