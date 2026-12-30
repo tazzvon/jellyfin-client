@@ -27,7 +27,7 @@ function card(it,w,h){
   if(it.rec)b.classList.add('rec');
   if(it.watched){b.classList.add('watched');art.append(el('span','wchk','✓'))}
   b.onclick=()=>{if(it.onClick)return it.onClick(b);if(it.type==='Movie')return movieDialog(it);return it.type==="Series"?episodes(it):play(it.id)};return b}
-function addArrows(sc){if(!sc||sc.parentElement?.classList.contains('arrowwrap'))return;const w=el('div','arrowwrap');sc.parentNode.insertBefore(w,sc);w.append(sc);const mk=(side,ch)=>{const b=el('button','rowarrow '+side,ch);b.type='button';b.onclick=()=>sc.scrollBy({left:(side==='right'?1:-1)*Math.max(320,sc.clientWidth*0.75),behavior:'smooth'});w.append(b);return b};const L=mk('left','‹'),R=mk('right','›');const upd=()=>{const more=sc.scrollWidth-sc.clientWidth>4;L.style.display=more&&sc.scrollLeft>2?'flex':'none';R.style.display=more&&sc.scrollLeft<sc.scrollWidth-sc.clientWidth-2?'flex':'none'};sc.addEventListener('scroll',upd);sc.addEventListener('wheel',e=>{if(sc.scrollWidth>sc.clientWidth+4){sc.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);e.preventDefault()}},{passive:false});setTimeout(upd,80);try{new ResizeObserver(upd).observe(sc)}catch{} }
+function addArrows(sc,noWheel){if(!sc||sc.parentElement?.classList.contains('arrowwrap'))return;const w=el('div','arrowwrap');sc.parentNode.insertBefore(w,sc);w.append(sc);const mk=(side,ch)=>{const b=el('button','rowarrow '+side,ch);b.type='button';b.onclick=()=>sc.scrollBy({left:(side==='right'?1:-1)*Math.max(320,sc.clientWidth*0.75),behavior:'smooth'});w.append(b);return b};const L=mk('left','‹'),R=mk('right','›');const upd=()=>{const more=sc.scrollWidth-sc.clientWidth>4;L.style.display=more&&sc.scrollLeft>2?'flex':'none';R.style.display=more&&sc.scrollLeft<sc.scrollWidth-sc.clientWidth-2?'flex':'none'};sc.addEventListener('scroll',upd);if(!noWheel)sc.addEventListener('wheel',e=>{if(sc.scrollWidth>sc.clientWidth+4){sc.scrollLeft+=(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY);e.preventDefault()}},{passive:false});setTimeout(upd,80);try{new ResizeObserver(upd).observe(sc)}catch{} }
 function row(box,title,items,w,h){
   if(!items.length)return;const r=el('div','row');items.forEach(x=>r.append(card(x,w,h)));box.append(el('h2','',title),r);addArrows(r)}
 
@@ -501,7 +501,7 @@ function guideSlimChannels(list){return (list||[]).map(c=>({Id:c.Id,ChannelNumbe
 function guideCachedChannels(){try{const j=JSON.parse(localStorage['tz_ch_'+auth.userId]||'null');if(j&&j.items&&Date.now()-j.at<30*6e4)return j.items}catch(e){}return null}
 function guideStoreChannels(items){try{localStorage['tz_ch_'+auth.userId]=JSON.stringify({at:Date.now(),items})}catch(e){}}
 async function guide(){const box=page('Live TV'),k=++gseq;$('#stage').classList.add('guidebg');const endGuide=showLoad('Loading guide…');
-  const info=el('div'),gs=el('div');info.id='info';gs.id='gs';box.append(info,gs);addArrows(gs);
+  const info=el('div'),gs=el('div');info.id='info';gs.id='gs';box.append(info,gs);addArrows(gs,true);
   try{const start=viewStartMs(),end=start+216e5,ppm=Math.max(5.1,(window.innerWidth-340)/360),px=ms=>ms/6e4*ppm,iso=t=>new Date(t).toISOString();
     let ch=guideCachedChannels(),chFresh=false;
     if(ch)ch=liveChannels(ch);
