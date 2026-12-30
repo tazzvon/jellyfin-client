@@ -1,7 +1,7 @@
 {
   "name": "frogfin",
   "productName": "FroggyFin",
-  "version": "0.1.73",
+  "version": "0.1.74",
   "desktopName": "frogfin.desktop",
   "main": "main.js",
   "license": "GPL-2.0-only"

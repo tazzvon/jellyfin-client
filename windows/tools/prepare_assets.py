@@ -23,7 +23,7 @@ def rewrite(s):
     return s.replace("/TazzfinWeb/", "/")
 html = rewrite((WEB / "tazzfin.html").read_text(encoding="utf-8"))
 (OUT / "index.html").write_text(html, encoding="utf-8")
-for name in ["app.js", "app.css", "hls.min.js", "manifest.webmanifest", "sw.js"]:
+for name in ["app.js", "app.css", "hls.min.js", "mpegts.min.js", "manifest.webmanifest", "sw.js"]:
     s = (WEB / "www" / name).read_text(encoding="utf-8")
     (OUT / name).write_text(rewrite(s), encoding="utf-8")
 for name in ["icon-192.png", "icon-512.png", "logo.png", "frog.png"]:

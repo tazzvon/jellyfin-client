@@ -24,7 +24,7 @@ def build(web: pathlib.Path, out: pathlib.Path) -> int:
         shutil.rmtree(out)
     out.mkdir(parents=True)
     (out / "index.html").write_text(rewrite((web / "tazzfin.html").read_text(encoding="utf-8")), encoding="utf-8")
-    for name in ["app.js", "app.css", "hls.min.js", "manifest.webmanifest", "sw.js"]:
+    for name in ["app.js", "app.css", "hls.min.js", "mpegts.min.js", "manifest.webmanifest", "sw.js"]:
         (out / name).write_text(rewrite((web / "www" / name).read_text(encoding="utf-8")), encoding="utf-8")
     for name in ["icon-192.png", "icon-512.png", "logo.png", "frog.png"]:
         shutil.copy2(web / "www" / name, out / name)
