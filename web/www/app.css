@@ -279,3 +279,16 @@ h2{font-size:24px}h2:before{content:"";display:inline-block;width:4px;height:22p
 .browsepills .pill{padding:9px 22px;border:0;border-radius:999px;background:#1A1F29;color:#C9D0DB;font:600 15px B;cursor:pointer}
 .browsepills .pill:hover{background:#232B38;color:#fff}
 .browsepills .pill.on{background:#35C9B4;color:#0E1116}
+
+
+/* Playback information panel (OSD Info) */
+#pkginfo{position:absolute;left:340px;top:64px;width:600px;max-height:620px;overflow:auto;pointer-events:auto;z-index:76;background:#141922;border:1px solid #2A3140;border-radius:14px;padding:0 24px 18px;box-shadow:0 12px 32px rgba(0,0,0,.6);font-family:B,sans-serif;color:#E6EAF1;box-sizing:border-box;text-align:left}
+#pkginfo .pih{display:flex;align-items:center;justify-content:space-between;padding:16px 0 12px;border-bottom:1px solid #2A3140;font:700 20px B}
+#pkginfo .pix{border:0;background:none;color:#8C95A6;font:400 24px B;cursor:pointer;line-height:1;padding:0 2px;pointer-events:auto}
+#pkginfo .pix:hover{color:#fff}
+#pkginfo .pis-h{font:700 16px B;margin:16px 0 4px}
+#pkginfo .pir{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:5px 0}
+#pkginfo .pil{color:#8C95A6;font:400 15px B;flex:none}
+#pkginfo .piv{font:400 15px B;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pkginfo .piv.bold{font-weight:700}
+#pkginfo .pi-sub{color:#8C95A6;font:400 13px B;margin:-3px 0 4px 0;white-space:normal}
