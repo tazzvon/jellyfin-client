@@ -52,6 +52,19 @@ internal sealed class MainForm : Form
         File.WriteAllText(stamp, VersionStamp);
     }
 
+    private static readonly object DiagLock = new object();
+    private static string DiagFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FroggyFin", "playback.log");
+    private static void DiagWrite(string text, bool truncate)
+    {
+        lock (DiagLock)
+        {
+            var dir = Path.GetDirectoryName(DiagFile);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            if (truncate) File.WriteAllText(DiagFile, text);
+            else File.AppendAllText(DiagFile, text);
+        }
+    }
+
     private void Post(CoreWebView2 core, object payload)
     {
         try
@@ -174,6 +187,29 @@ internal sealed class MainForm : Form
                     else if (type == "copyText" && doc.RootElement.TryGetProperty("text", out var txtEl))
                     {
                         try { Clipboard.SetText(txtEl.GetString() ?? ""); } catch { }
+                    }
+                    else if (type == "diagAppend" && doc.RootElement.TryGetProperty("line", out var dline))
+                    {
+                        try { DiagWrite((dline.GetString() ?? "") + Environment.NewLine, false); } catch { }
+                    }
+                    else if (type == "diagClear")
+                    {
+                        try { DiagWrite("", true); } catch { }
+                    }
+                    else if (type == "diagExport")
+                    {
+                        try
+                        {
+                            var txt = doc.RootElement.TryGetProperty("text", out var dtx) ? (dtx.GetString() ?? "") : "";
+                            var dl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+                            if (!Directory.Exists(dl)) dl = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                            if (string.IsNullOrEmpty(dl) || !Directory.Exists(dl)) dl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FroggyFin");
+                            Directory.CreateDirectory(dl);
+                            var fp = Path.Combine(dl, "froggyfin-playback.log");
+                            File.WriteAllText(fp, txt);
+                            Post(core, new { type = "diagSaved", path = fp });
+                        }
+                        catch { }
                     }
                     else if (type == "nativeProbe")
                     {

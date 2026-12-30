@@ -292,3 +292,9 @@ h2{font-size:24px}h2:before{content:"";display:inline-block;width:4px;height:22p
 #pkginfo .piv{font:400 15px B;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #pkginfo .piv.bold{font-weight:700}
 #pkginfo .pi-sub{color:#8C95A6;font:400 13px B;margin:-3px 0 4px 0;white-space:normal}
+
+
+/* Playback diagnostics corner chip */
+#diagchip{position:absolute;top:14px;right:16px;z-index:60;padding:6px 11px;border-radius:9px;background:rgba(10,14,20,.72);border:1px solid rgba(255,255,255,.10);color:#C9D2DE;font:600 13px B,sans-serif;pointer-events:none;white-space:nowrap;max-width:64vw;overflow:hidden;text-overflow:ellipsis;display:none;text-align:left}
+#diagchip b{color:#35C9B4}
+#diagchip .dev{color:#FFB454}

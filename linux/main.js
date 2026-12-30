@@ -318,6 +318,23 @@ async function onMessage(event, msg) {
     case 'copyText':
       try { clipboard.writeText(String(msg.text || '')); } catch (e) {}
       break;
+    case 'diagAppend':
+      try {
+        const f = path.join(app.getPath('userData'), 'playback.log');
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.appendFileSync(f, String(msg.line || '') + '\n');
+      } catch (e) {}
+      break;
+    case 'diagClear':
+      try { fs.writeFileSync(path.join(app.getPath('userData'), 'playback.log'), ''); } catch (e) {}
+      break;
+    case 'diagExport':
+      try {
+        const fp = path.join(app.getPath('downloads'), 'froggyfin-playback.log');
+        fs.writeFileSync(fp, String(msg.text || ''));
+        reply({ type: 'diagSaved', path: fp });
+      } catch (e) {}
+      break;
     case 'clearAuth':
       delete store.auth;
       save();
