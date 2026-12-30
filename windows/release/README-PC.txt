@@ -1,4 +1,4 @@
-FroggyFin Desktop 0.1.67 (Windows x64 — portable folder)
+FroggyFin Desktop 0.1.68 (Windows x64 — portable folder)
 =====================================================
 Note: This build is unsigned. Windows SmartScreen/antivirus may warn about
 an unknown publisher. That is expected for unsigned binaries; verify the
