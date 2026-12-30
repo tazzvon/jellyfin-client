@@ -25,6 +25,20 @@ internal sealed class NativePlayer : IDisposable
     private bool _ended;
     private double _lastPos;
     private string _pipeName = "";
+    private int _attempt;
+    private bool _ipcConnected;
+    private string _pUrl = "";
+    private string _pTitle = "FroggyFin";
+    private string _pSub = "";
+    private double _pStart;
+    private int _pOrd;
+    private static readonly string[][] LaunchVariants =
+    {
+        Array.Empty<string>(),
+        new[] { "--vo=gpu" },
+        new[] { "--vo=gpu", "--d3d11-flip=no" },
+        new[] { "--vo=gpu", "--gpu-api=d3d11" },
+    };
 
     public NativePlayer(Action<object> post, string version)
     {
@@ -79,9 +93,25 @@ internal sealed class NativePlayer : IDisposable
         _stopping = false;
         _ended = false;
         _lastPos = 0;
-        _pipeName = "frogfin-mpv-" + Environment.ProcessId + "-" + DateTime.UtcNow.Ticks;
+        _attempt = 0;
+        _pUrl = Str(p, "url") ?? "";
+        _pTitle = Str(p, "title") ?? "FroggyFin";
+        _pSub = Str(p, "subUrl") ?? "";
+        _pStart = p.TryGetProperty("start", out var st) && st.ValueKind == JsonValueKind.Number ? st.GetDouble() : 0;
+        _pOrd = p.TryGetProperty("ord", out var ord) && ord.ValueKind == JsonValueKind.Number ? ord.GetInt32() : 0;
+        Launch();
+    }
+
+    private void Launch()
+    {
+        if (_mpv == null) { SendEv("error", "mpv.exe is missing from the FroggyFin folder"); return; }
+        try { _cts?.Cancel(); } catch { }
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
+        _pipeName = "frogfin-mpv-" + Environment.ProcessId + "-" + DateTime.UtcNow.Ticks;
+        _ipcConnected = false;
+        _ended = false;
+        lock (this) { _stderr = ""; _stdout = ""; }
         var logPath = Path.Combine(Path.GetTempPath(), "froggyfin-mpv.log");
         var args = new List<string>
         {
@@ -89,30 +119,31 @@ internal sealed class NativePlayer : IDisposable
             "--input-ipc-server=" + @"\\.\pipe\" + _pipeName,
             "--log-file=" + logPath,
         };
+        if (_attempt >= 0 && _attempt < LaunchVariants.Length)
+            foreach (var extra in LaunchVariants[_attempt]) args.Add(extra);
         void AddOpt(string name, string? val)
         {
             if (!string.IsNullOrEmpty(val)) { args.Add(name); args.Add(val!); }
         }
-        AddOpt("--title", Str(p, "title") ?? "FroggyFin");
+        AddOpt("--title", _pTitle);
         AddOpt("--user-agent", "FroggyFin/" + _version);
-        if (p.TryGetProperty("start", out var st) && st.ValueKind == JsonValueKind.Number && st.GetDouble() > 1)
-            AddOpt("--start", st.GetDouble().ToString("0.###", CultureInfo.InvariantCulture));
-        if (p.TryGetProperty("ord", out var ord) && ord.ValueKind == JsonValueKind.Number && ord.GetInt32() > 0)
-            AddOpt("--aid", ord.GetInt32().ToString(CultureInfo.InvariantCulture));
-        AddOpt("--sub-file", Str(p, "subUrl"));
-        args.Add(Str(p, "url") ?? "");
+        if (_pStart > 1) AddOpt("--start", _pStart.ToString("0.###", CultureInfo.InvariantCulture));
+        if (_pOrd > 0) AddOpt("--aid", _pOrd.ToString(CultureInfo.InvariantCulture));
+        AddOpt("--sub-file", _pSub);
+        args.Add(_pUrl);
 
         var psi = new ProcessStartInfo { FileName = _mpv, UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
         foreach (var a in args) psi.ArgumentList.Add(a);
         try
         {
-            _proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-            _proc.ErrorDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stderr = (_stderr + "\n" + e.Data); if (_stderr.Length > 8000) _stderr = _stderr.Substring(_stderr.Length - 4000); } };
-            _proc.OutputDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stdout = (_stdout + "\n" + e.Data); if (_stdout.Length > 8000) _stdout = _stdout.Substring(_stdout.Length - 4000); } };
-            _proc.Exited += OnExited;
-            _proc.Start();
-            _proc.BeginErrorReadLine();
-            _proc.BeginOutputReadLine();
+            var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
+            _proc = proc;
+            proc.ErrorDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stderr = (_stderr + "\n" + e.Data); if (_stderr.Length > 8000) _stderr = _stderr.Substring(_stderr.Length - 4000); } };
+            proc.OutputDataReceived += (_, e) => { if (e.Data != null) { lock (this) _stdout = (_stdout + "\n" + e.Data); if (_stdout.Length > 8000) _stdout = _stdout.Substring(_stdout.Length - 4000); } };
+            proc.Exited += OnExited;
+            proc.Start();
+            proc.BeginErrorReadLine();
+            proc.BeginOutputReadLine();
         }
         catch (Exception ex)
         {
@@ -124,11 +155,18 @@ internal sealed class NativePlayer : IDisposable
 
     private void OnExited(object? sender, EventArgs e)
     {
+        if (!ReferenceEquals(sender, _proc)) return;
         int code = 0;
         try { code = _proc?.ExitCode ?? 0; } catch { }
         var stopping = _stopping;
         ClosePipe();
         if (stopping) { SendEv("stopped"); return; }
+        if (code != 0 && !_ipcConnected && _attempt + 1 < LaunchVariants.Length)
+        {
+            _attempt++;
+            Launch();
+            return;
+        }
         if (!_ended)
         {
             _ended = true;
@@ -186,7 +224,7 @@ internal sealed class NativePlayer : IDisposable
                 try { await Task.Delay(120, ct).ConfigureAwait(false); } catch { break; }
             }
             if (cl == null || ct.IsCancellationRequested) { try { cl?.Dispose(); } catch { } return; }
-            lock (this) { _pipe = cl; }
+            lock (this) { _pipe = cl; _ipcConnected = true; }
             using var ctr = ct.Register(() => { try { cl.Dispose(); } catch { } });
             var rd = new StreamReader(cl, Encoding.UTF8, false, 8192, true);
             var wr = new StreamWriter(cl, new UTF8Encoding(false)) { AutoFlush = true };
